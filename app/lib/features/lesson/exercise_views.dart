@@ -1,0 +1,1615 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../../core/audio_clips.dart';
+import '../../core/characters.dart';
+import '../../core/media.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../widgets/character_image.dart';
+import '../../widgets/option_tile.dart';
+import '../../widgets/pressable.dart';
+import '../../widgets/speech_bubble.dart';
+
+/// Normalised answer string for comparison with [expectedAnswer].
+typedef AnswerChanged = void Function(String? answer);
+
+String expectedAnswer(Exercise e) {
+  final a = e.payload['answer'];
+  return a is List ? a.join('|') : a.toString();
+}
+
+/// Renders an exercise by type. Phase 2 adds new types here.
+class ExerciseView extends StatelessWidget {
+  const ExerciseView({
+    super.key,
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+    this.correct,
+    this.previousMistake = false,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+
+  /// Result after Check (null while answering); colours the picked option.
+  final bool? correct;
+
+  /// A missed exercise asked again: shows "PREVIOUS MISTAKE" above the title.
+  final bool previousMistake;
+
+  @override
+  Widget build(BuildContext context) =>
+      _PreviousMistake(show: previousMistake, child: _view());
+
+  Widget _view() {
+    return switch (exercise.type) {
+      'select_meaning' => _SelectMeaning(
+        correct: correct,
+        exercise: exercise,
+        characterKey: characterKey,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'select_tibetan' => _SelectTibetan(
+        correct: correct,
+        exercise: exercise,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'translate' => _Translate(
+        exercise: exercise,
+        characterKey: characterKey,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'listen_tap' => _ListenTap(
+        exercise: exercise,
+        characterKey: characterKey,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'translate_tap' || 'translate_to_bo' => _TranslateTap(
+        exercise: exercise,
+        characterKey: characterKey,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'select_image' => _SelectImage(
+        correct: correct,
+        exercise: exercise,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      _ => Center(child: Text('Unsupported exercise: ${exercise.type}')),
+    };
+  }
+}
+
+/// Tells the exercise's [_Title] to show the "PREVIOUS MISTAKE" label.
+class _PreviousMistake extends InheritedWidget {
+  const _PreviousMistake({required this.show, required super.child});
+
+  final bool show;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PreviousMistake>()?.show ??
+      false;
+
+  @override
+  bool updateShouldNotify(_PreviousMistake old) => old.show != show;
+}
+
+class _Title extends StatelessWidget {
+  const _Title(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_PreviousMistake.of(context)) ...[
+          const PreviousMistakeLabel(),
+          const SizedBox(height: 10),
+        ],
+        Text(
+          text,
+          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Repeat icon in a circle + "PREVIOUS MISTAKE", above a re-asked exercise.
+class PreviousMistakeLabel extends StatelessWidget {
+  const PreviousMistakeLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const Key('previous-mistake'),
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 28,
+        height: 28,
+        decoration: const BoxDecoration(
+          color: AppColors.brand,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.repeat_rounded, color: Colors.white, size: 18),
+      ),
+      const SizedBox(width: 10),
+      const Text(
+        'PREVIOUS MISTAKE',
+        style: TextStyle(
+          color: AppColors.brand,
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.8,
+        ),
+      ),
+    ],
+  );
+}
+
+class _SelectMeaning extends StatefulWidget {
+  const _SelectMeaning({
+    this.correct,
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+  final bool? correct;
+
+  @override
+  State<_SelectMeaning> createState() => _SelectMeaningState();
+}
+
+class _SelectMeaningState extends State<_SelectMeaning> {
+  String? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.exercise.payload;
+    final options = (p['options'] as List).cast<String>();
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        CharacterSays(
+          characterKey: widget.characterKey,
+          pose: Pose.talk,
+          size: 110,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(p['tibetan'] as String, style: tibetanStyle(size: 30)),
+              if (p['wylie'] != null)
+                Text(
+                  p['wylie'] as String,
+                  style: const TextStyle(
+                    color: AppColors.faint,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        for (final (i, o) in options.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OptionTile(
+              key: Key('option-$o'),
+              selected: _selected == o,
+              correct: widget.correct,
+              onTap: widget.locked
+                  ? null
+                  : () {
+                      setState(() => _selected = o);
+                      widget.onChanged(o);
+                    },
+              child: Row(
+                children: [
+                  _IndexBadge(
+                    i + 1,
+                    selected: _selected == o,
+                    correct: widget.correct,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      o,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: OptionTile.inkFor(
+                          selected: _selected == o,
+                          correct: widget.correct,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _IndexBadge extends StatelessWidget {
+  const _IndexBadge(this.n, {required this.selected, this.correct});
+
+  final int n;
+  final bool selected;
+  final bool? correct;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = selected
+        ? OptionTile.inkFor(selected: true, correct: correct)
+        : AppColors.faint;
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: selected ? ink.withValues(alpha: 0.5) : AppColors.border,
+          width: 2,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        '$n',
+        style: TextStyle(color: ink, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+class _SelectTibetan extends StatefulWidget {
+  const _SelectTibetan({
+    this.correct,
+    required this.exercise,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final bool locked;
+  final AnswerChanged onChanged;
+  final bool? correct;
+
+  @override
+  State<_SelectTibetan> createState() => _SelectTibetanState();
+}
+
+class _SelectTibetanState extends State<_SelectTibetan> {
+  String? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = (widget.exercise.payload['options'] as List).cast<Map>();
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.95,
+          children: [
+            for (final o in options)
+              OptionTile(
+                key: Key('option-${o['tibetan']}'),
+                selected: _selected == o['tibetan'],
+                correct: widget.correct,
+                onTap: widget.locked
+                    ? null
+                    : () {
+                        setState(() => _selected = o['tibetan'] as String);
+                        widget.onChanged(_selected);
+                      },
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        child: Text(
+                          o['tibetan'] as String,
+                          style: tibetanStyle(
+                            size: 38,
+                            color: OptionTile.inkFor(
+                              selected: _selected == o['tibetan'],
+                              correct: widget.correct,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (o['wylie'] != null)
+                        Text(
+                          o['wylie'] as String,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// "Select the correct image": hear a new word, peek at its meaning, and pick
+/// the matching picture.
+///
+/// Payload: `word` (vocab key), `tibetan`, `wylie`, `english` (hint shown on
+/// tap), `new_word`, `audio` (word key), `options` [{word, label, image}],
+/// `answer` (a label). See [Media] for how keys map to files.
+class _SelectImage extends StatefulWidget {
+  const _SelectImage({
+    this.correct,
+    required this.exercise,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final bool locked;
+  final AnswerChanged onChanged;
+  final bool? correct;
+
+  @override
+  State<_SelectImage> createState() => _SelectImageState();
+}
+
+class _SelectImageState extends State<_SelectImage> with _PlaysAudio {
+  String? _selected;
+  final _hint = OverlayPortalController();
+  final _hintLink = LayerLink();
+  final _hintGroup = Object();
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.exercise.payload;
+    preloadAudio([
+      if (p['audio'] != null) Media.wordAudio(p['audio'] as String),
+      for (final o in (p['options'] as List).cast<Map>())
+        if (o['word'] != null) Media.wordAudio(o['word'] as String),
+    ]);
+  }
+
+  void _play() {
+    final key = widget.exercise.payload['audio'] as String?;
+    if (key == null) return;
+    playAsset(
+      Media.wordAudio(key),
+      missingMessage: 'No recording for this word yet.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.exercise.payload;
+    final options = (p['options'] as List).cast<Map>();
+    final isNew = p['new_word'] == true;
+    final wordColor = isNew ? AppColors.purple : AppColors.ink;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (isNew && !_PreviousMistake.of(context))
+          const _ExerciseBadge.newWord(),
+        _Title(widget.exercise.prompt),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _SpeakerButton(key: const Key('play-audio'), onTap: _play),
+            const SizedBox(width: 16),
+            Flexible(
+              child: TapRegion(
+                groupId: _hintGroup,
+                onTapOutside: (_) => _hint.hide(),
+                child: CompositedTransformTarget(
+                  link: _hintLink,
+                  child: OverlayPortal(
+                    controller: _hint,
+                    // Floats over the pictures instead of pushing them down.
+                    overlayChildBuilder: (_) => Positioned(
+                      left: 0,
+                      top: 0,
+                      child: CompositedTransformFollower(
+                        link: _hintLink,
+                        targetAnchor: Alignment.bottomLeft,
+                        offset: const Offset(-6, 2),
+                        child: TapRegion(
+                          groupId: _hintGroup,
+                          child: _HintBubble(
+                            key: const Key('hint-translation'),
+                            text: p['english'] as String,
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: GestureDetector(
+                      key: const Key('hint-word'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _hint.toggle,
+                      child: _DottedUnderline(
+                        color: isNew ? AppColors.purple : AppColors.faint,
+                        child: Text(
+                          p['tibetan'] as String,
+                          style: tibetanStyle(
+                            size: 32,
+                            color: wordColor,
+                          ).copyWith(height: 1.35),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 16,
+          childAspectRatio: 0.8,
+          children: [
+            for (final o in options)
+              OptionTile(
+                key: Key('option-${o['label']}'),
+                selected: _selected == o['label'],
+                correct: widget.correct,
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                onTap: widget.locked
+                    ? null
+                    : () {
+                        // Say the picture's word (silent until it's recorded).
+                        if (o['word'] != null) {
+                          playAsset(Media.wordAudio(o['word'] as String));
+                        }
+                        setState(() => _selected = o['label'] as String);
+                        widget.onChanged(_selected);
+                      },
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Image.asset(
+                          Media.image(o['image'] as String),
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.image_outlined,
+                            size: 64,
+                            color: AppColors.faint,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      o['label'] as String,
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                        color: OptionTile.inkFor(
+                          selected: _selected == o['label'],
+                          correct: widget.correct,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Tag above an exercise: purple "NEW WORD" or red "HARD EXERCISE".
+class _ExerciseBadge extends StatelessWidget {
+  const _ExerciseBadge.newWord()
+    : this._(
+        const Key('new-word-badge'),
+        'NEW WORD',
+        AppColors.purple,
+        Icons.auto_awesome_rounded,
+      );
+
+  const _ExerciseBadge.hard()
+    : this._(
+        const Key('hard-badge'),
+        'HARD EXERCISE',
+        AppColors.red,
+        Icons.fitness_center_rounded,
+      );
+
+  const _ExerciseBadge._(this.rowKey, this.label, this.color, this.icon);
+
+  final Key rowKey;
+  final String label;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      key: rowKey,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white, size: 18),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SpeakerButton extends StatelessWidget {
+  const _SpeakerButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable3D(
+    color: AppColors.blue,
+    lipColor: AppColors.blueDark,
+    borderRadius: BorderRadius.circular(16),
+    lip: 4,
+    onTap: onTap,
+    child: const SizedBox(
+      width: 56,
+      height: 56,
+      child: Icon(Icons.volume_up_rounded, color: Colors.white, size: 32),
+    ),
+  );
+}
+
+/// Duolingo-style dotted underline marking a word that can be tapped for a hint.
+class _DottedUnderline extends StatelessWidget {
+  const _DottedUnderline({
+    required this.child,
+    required this.color,
+    this.bold = false,
+  });
+
+  final Widget child;
+  final Color color;
+
+  /// Heavier dots, marking a word that's new on this page.
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: _DotsPainter(color, bold ? 3.5 : 2.5),
+    child: Padding(padding: const EdgeInsets.only(bottom: 6), child: child),
+  );
+}
+
+class _DotsPainter extends CustomPainter {
+  const _DotsPainter(this.color, this.thickness);
+
+  final Color color;
+  final double thickness;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = thickness
+      ..strokeCap = StrokeCap.round;
+    final y = size.height - 2;
+    for (double x = 2; x < size.width; x += 7) {
+      canvas.drawLine(Offset(x, y), Offset(x + 2, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotsPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.thickness != thickness;
+}
+
+/// Duolingo-style hint popover: white card with an arrow pointing up at the word.
+class _HintBubble extends StatelessWidget {
+  const _HintBubble({super.key, required this.text});
+
+  final String text;
+
+  static const _side = BorderSide(color: AppColors.border, width: 2);
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        margin: const EdgeInsets.only(top: 8),
+        constraints: const BoxConstraints(minWidth: 80, maxWidth: 260),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.fromBorderSide(_side),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+      ),
+      // Arrow: a rotated square whose white fill hides the card's top border.
+      Positioned(
+        top: 2,
+        left: 26,
+        child: Transform.rotate(
+          angle: pi / 4,
+          child: Container(
+            width: 14,
+            height: 14,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: _side, left: _side),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _Translate extends StatefulWidget {
+  const _Translate({
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+
+  @override
+  State<_Translate> createState() => _TranslateState();
+}
+
+class _TranslateState extends State<_Translate> {
+  final List<int> _picked = []; // indices into tokens
+
+  List<String> get _tokens =>
+      (widget.exercise.payload['tokens'] as List).cast<String>();
+  bool get _toTibetan => widget.exercise.payload['direction'] == 'en_bo';
+
+  void _emit() => widget.onChanged(
+    _picked.isEmpty ? null : _picked.map((i) => _tokens[i]).join('|'),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.exercise.payload;
+    final source = p['source'] as String;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        CharacterSays(
+          characterKey: widget.characterKey,
+          pose: Pose.talk,
+          size: 110,
+          child: Text(
+            source,
+            style: _toTibetan
+                ? const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)
+                : tibetanStyle(size: 24),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _AnswerLines(
+          children: [
+            for (final i in _picked)
+              _TokenChip(
+                key: Key('answer-$i'),
+                text: _tokens[i],
+                tibetan: _toTibetan,
+                onTap: widget.locked
+                    ? null
+                    : () {
+                        setState(() => _picked.remove(i));
+                        _emit();
+                      },
+              ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        // Word bank
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 10,
+          children: [
+            for (final (i, t) in _tokens.indexed)
+              _picked.contains(i)
+                  ? _TokenChip(text: t, tibetan: _toTibetan, ghost: true)
+                  : _TokenChip(
+                      key: Key('token-$i'),
+                      text: t,
+                      tibetan: _toTibetan,
+                      onTap: widget.locked
+                          ? null
+                          : () {
+                              setState(() => _picked.add(i));
+                              _emit();
+                            },
+                    ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Gives an exercise its own preloaded [AudioClips], released on dispose.
+mixin _PlaysAudio<T extends StatefulWidget> on State<T> {
+  final _clips = AudioClips();
+
+  void preloadAudio(Iterable<String> paths) => _clips.preload(paths);
+
+  @override
+  void dispose() {
+    _clips.dispose();
+    super.dispose();
+  }
+
+  /// Plays [path] (see [Media]). Shows [missingMessage] in a snackbar if the
+  /// clip can't be played; stays silent when it's null.
+  Future<void> playAsset(
+    String path, {
+    double rate = 1,
+    String? missingMessage,
+  }) async {
+    final ok = await _clips.play(path, rate: rate);
+    if (ok || missingMessage == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(missingMessage)));
+  }
+}
+
+/// "Tap what you hear": a character speaks a sentence; the learner taps word
+/// tiles into the answer lines in order. Tapping a placed tile sends it back.
+///
+/// The sentence plays only when the learner taps the bubble (or SLOW).
+///
+/// Payload: `speaker` (optional character key; defaults to the unit's host),
+/// `audio` (sentence key), `english`, `tokens` [{text, word}], `answer`
+/// (token texts in order).
+class _ListenTap extends StatefulWidget {
+  const _ListenTap({
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+
+  @override
+  State<_ListenTap> createState() => _ListenTapState();
+}
+
+class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
+  final List<int> _picked = []; // indices into tokens, in answer order
+
+  List<Map> get _tokens => (widget.exercise.payload['tokens'] as List).cast();
+
+  @override
+  void initState() {
+    super.initState();
+    preloadAudio([
+      Media.sentenceAudio(widget.exercise.payload['audio'] as String),
+      for (final t in _tokens)
+        if (t['word'] != null) Media.wordAudio(t['word'] as String),
+    ]);
+  }
+
+  void _playSentence({double rate = 1}) => playAsset(
+    Media.sentenceAudio(widget.exercise.payload['audio'] as String),
+    rate: rate,
+    missingMessage: 'No recording for this sentence yet.',
+  );
+
+  void _playWord(int i) {
+    final key = _tokens[i]['word'] as String?;
+    if (key != null) playAsset(Media.wordAudio(key));
+  }
+
+  void _emit() => widget.onChanged(
+    _picked.isEmpty
+        ? null
+        : _picked.map((i) => _tokens[i]['text'] as String).join('|'),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final speaker =
+        widget.exercise.payload['speaker'] as String? ?? widget.characterKey;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            CharacterImage(characterKey: speaker, pose: Pose.talk, size: 170),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    GestureDetector(
+                      key: const Key('play-sentence'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _playSentence,
+                      child: const SpeechBubble(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.volume_up_rounded,
+                              color: AppColors.blue,
+                              size: 30,
+                            ),
+                            SizedBox(width: 10),
+                            Expanded(child: _Waveform()),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton(
+                      key: const Key('play-slow'),
+                      onPressed: () => _playSentence(rate: 0.6),
+                      child: const Text(
+                        'SLOW',
+                        style: TextStyle(
+                          color: AppColors.blue,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        _AnswerLines(
+          children: [
+            for (final i in _picked)
+              _TokenChip(
+                key: Key('answer-$i'),
+                text: _tokens[i]['text'] as String,
+                tibetan: true,
+                onTap: widget.locked
+                    ? null
+                    : () {
+                        setState(() => _picked.remove(i));
+                        _emit();
+                      },
+              ),
+          ],
+        ),
+        const SizedBox(height: 48),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 10,
+          children: [
+            for (final (i, t) in _tokens.indexed)
+              _picked.contains(i)
+                  ? _TokenChip(
+                      text: t['text'] as String,
+                      tibetan: true,
+                      ghost: true,
+                    )
+                  : _TokenChip(
+                      key: Key('token-$i'),
+                      text: t['text'] as String,
+                      tibetan: true,
+                      onTap: widget.locked
+                          ? null
+                          : () {
+                              _playWord(i);
+                              setState(() => _picked.add(i));
+                              _emit();
+                            },
+                    ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// "Translate this sentence": a character speaks a Tibetan sentence in a
+/// bubble; tapping a word in it plays that word and shows its possible
+/// meanings. The learner builds the English translation from word tiles.
+///
+/// Payload: `audio` (sentence key), `words` [{text, word, hints}], `tokens`
+/// (English tiles), `answer` (tile texts in order).
+///
+/// `translate_to_bo` is the reverse: the bubble shows English (`words` have
+/// Tibetan hints, no `word` or `audio`) and `tokens` are Tibetan [{text, word}].
+/// Optional: `hard` (HARD EXERCISE tag), `speaker` (character key), `pose`.
+class _TranslateTap extends StatefulWidget {
+  const _TranslateTap({
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+
+  @override
+  State<_TranslateTap> createState() => _TranslateTapState();
+}
+
+class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
+  final List<int> _picked = []; // indices into tokens, in answer order
+  final _hint = OverlayPortalController();
+  final _hintGroup = Object();
+  late final List<LayerLink> _links = [for (final _ in _words) LayerLink()];
+  int _open = 0; // which word's hints the popover shows
+
+  /// "Tap on a word" spotlight, shown once when the page opens.
+  final _tapHint = OverlayPortalController();
+  final _tapHintWordKey = GlobalKey();
+  bool _tapHintChecked = false;
+
+  List<Map> get _words => (widget.exercise.payload['words'] as List).cast();
+  List<String> get _tokens => [
+    for (final t in widget.exercise.payload['tokens'] as List)
+      t is Map ? t['text'] as String : t as String,
+  ];
+  int? get _tapHintWord => widget.exercise.payload['tap_hint_word'] as int?;
+  bool get _toTibetan => widget.exercise.type == 'translate_to_bo';
+  String? get _audio => widget.exercise.payload['audio'] as String?;
+
+  /// Word key of tile [i]; English tiles have none.
+  String? _tokenWord(int i) {
+    final t = (widget.exercise.payload['tokens'] as List)[i];
+    return t is Map ? t['word'] as String? : null;
+  }
+
+  void _playTile(int i) {
+    final key = _tokenWord(i);
+    if (key != null) playAsset(Media.wordAudio(key));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    preloadAudio([
+      if (_audio != null) Media.sentenceAudio(_audio!),
+      for (final w in _words)
+        if (w['word'] != null) Media.wordAudio(w['word'] as String),
+      for (var i = 0; i < _tokens.length; i++)
+        if (_tokenWord(i) != null) Media.wordAudio(_tokenWord(i)!),
+    ]);
+  }
+
+  void _playSentence() => playAsset(
+    Media.sentenceAudio(_audio!),
+    missingMessage: 'No recording for this sentence yet.',
+  );
+
+  void _tapWord(int i) {
+    final key = _words[i]['word'] as String?;
+    if (key != null) playAsset(Media.wordAudio(key));
+    if (_hint.isShowing && _open == i) {
+      _hint.hide();
+    } else {
+      setState(() => _open = i);
+      _hint.show();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tapHintChecked) return;
+    _tapHintChecked = true;
+    // A re-asked page has already taught this.
+    if (_tapHintWord == null || _PreviousMistake.of(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _tapHint.show();
+    });
+  }
+
+  Widget _tapHintOverlay(BuildContext context) {
+    final box = _tapHintWordKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return const SizedBox.shrink();
+    final i = _tapHintWord!;
+    final radius = box.size.longestSide / 2 + 8;
+
+    // Keep the tip on screen; its arrow still points at the word.
+    const margin = 12.0;
+    final screen = MediaQuery.sizeOf(context).width;
+    final width = min(230.0, screen - 2 * margin);
+    final wordX = box.localToGlobal(box.size.center(Offset.zero)).dx;
+    final shift =
+        wordX.clamp(margin + width / 2, screen - margin - width / 2) - wordX;
+
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              key: const Key('tap-hint-scrim'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _tapHint.hide,
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: IgnorePointer(
+              child: CompositedTransformFollower(
+                link: _links[i],
+                targetAnchor: Alignment.center,
+                followerAnchor: Alignment.center,
+                child: CustomPaint(
+                  size: Size.zero,
+                  painter: _SpotlightPainter(radius),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: CompositedTransformFollower(
+              link: _links[i],
+              targetAnchor: Alignment.center,
+              followerAnchor: Alignment.center,
+              child: GestureDetector(
+                key: const Key('tap-hint-word'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _tapHint.hide();
+                  _tapWord(i);
+                },
+                child: SizedBox.square(dimension: radius * 2),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: CompositedTransformFollower(
+              link: _links[i],
+              targetAnchor: Alignment.center,
+              followerAnchor: Alignment.topCenter,
+              offset: Offset(shift, radius + 6),
+              child: IgnorePointer(
+                child: _TapHintTip(width: width, arrowShift: -shift),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _emit() => widget.onChanged(
+    _picked.isEmpty ? null : _picked.map((i) => _tokens[i]).join('|'),
+  );
+
+  @override
+  Widget build(BuildContext context) => OverlayPortal(
+    controller: _tapHint,
+    overlayChildBuilder: _tapHintOverlay,
+    child: _page(),
+  );
+
+  Widget _page() {
+    final p = widget.exercise.payload;
+    final firstTime = !_PreviousMistake.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (p['new_word'] == true && firstTime) const _ExerciseBadge.newWord(),
+        if (p['hard'] == true && firstTime) const _ExerciseBadge.hard(),
+        _Title(widget.exercise.prompt),
+        Row(
+          crossAxisAlignment: _toTibetan
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.end,
+          children: [
+            CharacterImage(
+              characterKey: p['speaker'] as String? ?? widget.characterKey,
+              pose: Pose.values.asNameMap()[p['pose']] ?? Pose.talk,
+              size: 150,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: _toTibetan ? 0 : 20),
+                child: TapRegion(
+                  groupId: _hintGroup,
+                  onTapOutside: (_) => _hint.hide(),
+                  child: OverlayPortal(
+                    controller: _hint,
+                    overlayChildBuilder: (_) => Positioned(
+                      left: 0,
+                      top: 0,
+                      child: CompositedTransformFollower(
+                        link: _links[_open],
+                        targetAnchor: Alignment.bottomCenter,
+                        followerAnchor: Alignment.topCenter,
+                        offset: const Offset(0, 4),
+                        child: TapRegion(
+                          groupId: _hintGroup,
+                          child: _HintList(
+                            key: const Key('hint-list'),
+                            tibetan: _toTibetan,
+                            items: (_words[_open]['hints'] as List)
+                                .cast<String>(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: SpeechBubble(
+                      child: Row(
+                        children: [
+                          if (_audio != null) ...[
+                            GestureDetector(
+                              key: const Key('play-sentence'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _playSentence,
+                              child: const Icon(
+                                Icons.volume_up_rounded,
+                                color: AppColors.blue,
+                                size: 30,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: Wrap(
+                              spacing: 6,
+                              children: [
+                                for (final (i, w) in _words.indexed)
+                                  CompositedTransformTarget(
+                                    key: i == _tapHintWord
+                                        ? _tapHintWordKey
+                                        : null,
+                                    link: _links[i],
+                                    child: GestureDetector(
+                                      key: Key('hint-word-$i'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _tapWord(i),
+                                      child: _DottedUnderline(
+                                        color: i == _tapHintWord
+                                            ? AppColors.ink
+                                            : AppColors.faint,
+                                        bold: i == _tapHintWord,
+                                        child: Text(
+                                          w['text'] as String,
+                                          style: _toTibetan
+                                              ? const TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppColors.ink,
+                                                )
+                                              : tibetanStyle(
+                                                  size: 28,
+                                                ).copyWith(height: 1.35),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        _AnswerLines(
+          children: [
+            for (final i in _picked)
+              _TokenChip(
+                key: Key('answer-$i'),
+                text: _tokens[i],
+                tibetan: _toTibetan,
+                onTap: widget.locked
+                    ? null
+                    : () {
+                        setState(() => _picked.remove(i));
+                        _emit();
+                      },
+              ),
+          ],
+        ),
+        const SizedBox(height: 48),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 10,
+          children: [
+            for (final (i, t) in _tokens.indexed)
+              _picked.contains(i)
+                  ? _TokenChip(text: t, tibetan: _toTibetan, ghost: true)
+                  : _TokenChip(
+                      key: Key('token-$i'),
+                      text: t,
+                      tibetan: _toTibetan,
+                      onTap: widget.locked
+                          ? null
+                          : () {
+                              _playTile(i);
+                              setState(() => _picked.add(i));
+                              _emit();
+                            },
+                    ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Dims everything except a circle around its (zero-size) position.
+class _SpotlightPainter extends CustomPainter {
+  const _SpotlightPainter(this.radius);
+
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Rect.fromCenter(center: center, width: 8000, height: 8000))
+      ..addOval(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawPath(path, Paint()..color = const Color(0x99000000));
+  }
+
+  @override
+  bool shouldRepaint(_SpotlightPainter old) => old.radius != radius;
+}
+
+/// White "Tap on a word to see its meaning!" tip with an upward arrow.
+class _TapHintTip extends StatelessWidget {
+  const _TapHintTip({required this.width, required this.arrowShift});
+
+  final double width;
+  final double arrowShift; // arrow's offset from the tip's center
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Transform.translate(
+          offset: Offset(arrowShift, 0),
+          child: const CustomPaint(
+            size: Size(22, 11),
+            painter: _TipArrowPainter(),
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Tap on a word',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                TextSpan(text: ' to see its meaning!'),
+              ],
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 17,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _TipArrowPainter extends CustomPainter {
+  const _TipArrowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_TipArrowPainter old) => false;
+}
+
+/// Popover listing a word's possible meanings, one per row.
+class _HintList extends StatelessWidget {
+  const _HintList({super.key, required this.items, this.tibetan = false});
+
+  final List<String> items;
+  final bool tibetan;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 100),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppColors.border, width: 2),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x1F000000),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: IntrinsicWidth(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, t) in items.indexed) ...[
+            if (i > 0)
+              const Divider(height: 2, thickness: 2, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: Text(
+                t,
+                textAlign: TextAlign.center,
+                style: tibetan
+                    ? tibetanStyle(size: 22, color: AppColors.ink)
+                    : const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Static sound-wave bars shown in the speech bubble.
+class _Waveform extends StatelessWidget {
+  const _Waveform();
+
+  static const _heights = <double>[
+    4.0, 6, 10, 14, 8, 18, 24, 14, 28, 20, 12, 26, //
+    30, 18, 10, 22, 16, 26, 12, 8, 14, 6, 4,
+  ];
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 32,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          for (final h in _heights)
+            Container(
+              width: 3,
+              height: h,
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              decoration: BoxDecoration(
+                color: AppColors.blue,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Ruled answer area (like lined paper) that tiles snap onto, row by row.
+class _AnswerLines extends StatelessWidget {
+  const _AnswerLines({required this.children});
+
+  final List<Widget> children;
+
+  static const _slot = 60.0; // tile height
+  static const _gap = 12.0; // space between rows; a line runs through it
+  static const _row = _slot + _gap;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    key: const Key('answer-lines'),
+    painter: const _RuledLinesPainter(_row),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 2 * _row),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _gap / 2),
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: _gap,
+            children: [
+              for (final c in children)
+                SizedBox(
+                  height: _slot,
+                  child: Center(widthFactor: 1, child: c),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RuledLinesPainter extends CustomPainter {
+  const _RuledLinesPainter(this.row);
+
+  final double row;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 2;
+    for (double y = 1; y <= size.height; y += row) {
+      final yy = y.clamp(1.0, size.height - 1);
+      canvas.drawLine(Offset(0, yy), Offset(size.width, yy), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RuledLinesPainter old) => old.row != row;
+}
+
+class _TokenChip extends StatelessWidget {
+  const _TokenChip({
+    super.key,
+    required this.text,
+    required this.tibetan,
+    this.onTap,
+    this.ghost = false,
+  });
+
+  final String text;
+  final bool tibetan;
+  final VoidCallback? onTap;
+  final bool ghost;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(
+      text,
+      style: tibetan
+          ? tibetanStyle(
+              size: 20,
+              color: ghost ? Colors.transparent : AppColors.ink,
+            )
+          : TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: ghost ? Colors.transparent : AppColors.ink,
+            ),
+    );
+    final padding = tibetan
+        ? const EdgeInsets.fromLTRB(14, 10, 14, 2)
+        : const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
+    if (ghost) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: AppColors.border,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: label,
+      );
+    }
+    return Pressable3D(
+      color: Colors.white,
+      lipColor: AppColors.border,
+      border: Border.all(color: AppColors.border, width: 2),
+      borderRadius: BorderRadius.circular(12),
+      lip: 3,
+      onTap: onTap,
+      child: Padding(padding: padding, child: label),
+    );
+  }
+}
