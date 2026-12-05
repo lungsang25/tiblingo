@@ -23,17 +23,17 @@ async def _get_playable(session: AsyncSession, user: User, lesson_id: int) -> Le
     return lesson
 
 
-async def _part_to_play(session: AsyncSession, user_id: int, lesson: Lesson) -> int:
-    """The part of the circle this play is ("Lesson 3 of 4" -> 3), mapped to the
-    last part at or before it that has exercises (unwritten parts replay it)."""
+async def _session_to_play(session: AsyncSession, user_id: int, lesson: Lesson) -> int:
+    """The session of the lesson this play is ("Session 3 of 4" -> 3), mapped to the
+    last session at or before it that has exercises (unwritten sessions replay it)."""
     played = await session.scalar(
         select(func.count()).select_from(LessonCompletion).where(
             LessonCompletion.user_id == user_id, LessonCompletion.lesson_id == lesson.id
         )
     )
-    current = min(played, lesson.parts - 1) + 1  # replays of a finished circle use the last
+    current = min(played, lesson.sessions - 1) + 1  # replays of a finished lesson use the last
     written = (
-        await session.scalars(select(Exercise.part).where(Exercise.lesson_id == lesson.id).distinct())
+        await session.scalars(select(Exercise.session).where(Exercise.lesson_id == lesson.id).distinct())
     ).all()
     earlier = [p for p in written if p <= current]
     return max(earlier) if earlier else min(written, default=1)
@@ -47,11 +47,11 @@ async def get_lesson(
 ) -> LessonDetailOut:
     lesson = await _get_playable(session, user, lesson_id)
     unit = await unit_of(session, lesson)
-    part = await _part_to_play(session, user.id, lesson)
+    number = await _session_to_play(session, user.id, lesson)
     exercises = (
         await session.scalars(
             select(Exercise)
-            .where(Exercise.lesson_id == lesson.id, Exercise.part == part)
+            .where(Exercise.lesson_id == lesson.id, Exercise.session == number)
             .order_by(Exercise.order)
         )
     ).all()

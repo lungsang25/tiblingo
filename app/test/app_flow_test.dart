@@ -93,20 +93,21 @@ void main() {
     );
   });
 
-  testWidgets('a lesson part-way done says CONTINUE and which part is next', (
-    tester,
-  ) async {
-    final repo = await pumpApp(tester, token: 'saved');
-    repo.firstPartsDone = 1;
-    await settle(tester, 20);
+  testWidgets(
+    'a lesson part-way done says CONTINUE and which session is next',
+    (tester) async {
+      final repo = await pumpApp(tester, token: 'saved');
+      repo.firstSessionsDone = 1;
+      await settle(tester, 20);
 
-    expect(find.text('CONTINUE'), findsOneWidget);
-    expect(find.text('START'), findsNothing);
-    expect(find.byKey(const Key('node-progress-ring')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('node-1')));
-    await settle(tester, 4);
-    expect(find.text('Lesson 2 of 4'), findsOneWidget);
-  });
+      expect(find.text('CONTINUE'), findsOneWidget);
+      expect(find.text('START'), findsNothing);
+      expect(find.byKey(const Key('node-progress-ring')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('node-1')));
+      await settle(tester, 4);
+      expect(find.text('Session 2 of 4'), findsOneWidget);
+    },
+  );
 
   testWidgets('locked node popover explains how to unlock', (tester) async {
     await pumpApp(tester, token: 'saved');

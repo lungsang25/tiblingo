@@ -1,4 +1,5 @@
 {
-  "DEV_EMAIL": "lungsang2023@gmail.com",
-  "DEV_PASSWORD": "Laptop@2023!"
+  "DEV_EMAIL": "you@example.com",
+  "DEV_PASSWORD": "your-password",
+  "DEV_OPEN_LESSON": false
 }

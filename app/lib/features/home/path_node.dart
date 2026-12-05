@@ -48,7 +48,7 @@ class PathNode extends StatelessWidget {
               key: const Key('node-progress-ring'),
               size: const Size.square(size + 22),
               painter: _ProgressRing(
-                progress: lesson.partsDone / lesson.parts,
+                progress: lesson.sessionsDone / lesson.sessions,
                 color: unitColor,
               ),
             ),
@@ -64,7 +64,7 @@ class PathNode extends StatelessWidget {
                     _ when jumpHere => 'JUMP HERE?',
                     'chest' => 'OPEN',
                     // part-way through the node's plays
-                    _ when lesson.partsDone > 0 => 'CONTINUE',
+                    _ when lesson.sessionsDone > 0 => 'CONTINUE',
                     _ => 'START',
                   },
                 ),
@@ -336,7 +336,7 @@ class _ChestPainter extends CustomPainter {
 }
 
 /// Grey ring around the current node, filled clockwise from the top in the
-/// unit colour by the share of its parts done (1 of 4 → a quarter).
+/// unit colour by the share of its sessions done (1 of 4 → a quarter).
 class _ProgressRing extends CustomPainter {
   const _ProgressRing({required this.progress, required this.color});
 

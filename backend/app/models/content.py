@@ -47,8 +47,8 @@ class Lesson(Base):
     kind: Mapped[str] = mapped_column(String(20), default="lesson")
     title: Mapped[str] = mapped_column(String(100), default="")
     xp_reward: Mapped[int] = mapped_column(Integer, default=10)
-    # Times the node is played before it counts as done ("Lesson 1 of 4").
-    parts: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Times the node is played before it counts as done ("Session 1 of 4").
+    sessions: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     unit: Mapped[Unit] = relationship(back_populates="lessons")
     exercises: Mapped[list["Exercise"]] = relationship(
@@ -62,10 +62,10 @@ class Exercise(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), index=True)
     order: Mapped[int] = mapped_column(Integer)
-    # Which play of the lesson circle this belongs to (1-based). A play with no
-    # exercises of its own uses the last part before it that has some.
-    part: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
-    # select_meaning | select_tibetan | translate | select_image
+    # Which session of the lesson this belongs to (1-based). A play with no
+    # exercises of its own uses the last session before it that has some.
+    session: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # select_meaning | select_tibetan | translate | select_image | select_translation | match
     type: Mapped[str] = mapped_column(String(30))
     prompt: Mapped[str] = mapped_column(Text)
     payload: Mapped[dict] = mapped_column(JSONB)

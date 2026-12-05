@@ -1,7 +1,8 @@
 """Phase 1 sample course content.
 
-Intentionally light: a handful of words and sentences per unit, turned into simple
-exercises. Phase 2 replaces this with the full teaching method.
+Lessons are hand-written page by page in LESSON_SCRIPTS. The units' words and
+sentences fill their guidebooks; a lesson with no script yet has no pages and
+the app shows "Lesson coming up" for it.
 
 Words are keys into the catalog in vocab.py. Sentences are (tibetan tokens, english).
 """
@@ -137,12 +138,12 @@ SECTION_2 = {
 }
 
 # Hand-authored exercises, keyed by (unit index in SECTION_1, node index in
-# UNIT_NODES, part). A lesson circle is played NODE_PARTS times ("Lesson 3 of
-# 4"); part is which of those plays the script is for, counting from 1. A play
-# with no script of its own replays the last written part before it (part 2
-# replays part 1 until part 2 is written). A lesson listed here is exactly
-# these pages (no generated drills); after the last one come any mistakes,
-# then "Lesson complete!".
+# UNIT_NODES, session). Each lesson has NODE_SESSIONS sessions ("Session 3 of
+# 4"); session is which of those the script is for, counting from 1. A session
+# with no script of its own replays the last written session before it (session 2
+# replays session 1 until session 2 is written). A lesson is exactly these
+# pages; after the last one come any mistakes, then "Lesson complete!". A lesson
+# not listed here has no pages yet: the app shows "Lesson coming up".
 # Lessons are being written one exercise at a time. Words are vocab.py keys;
 # text, pictures and audio are filled in from the catalog by the builder.
 #
@@ -157,6 +158,13 @@ SECTION_2 = {
 #                 tiles shown, in display order), new_word (optional),
 #                 tap_hint (optional word key from the sentence; spotlighted
 #                 with "Tap on a word to see its meaning!" when the page opens)
+#   select_translation  word (its English is said by a character), choices
+#                 (word keys shown as Tibetan options, in display order),
+#                 speaker (optional character key; defaults to the unit's host)
+#   match         english (word keys, shown as their English in the left
+#                 column, in display order), tibetan (the same keys, shown as
+#                 Tibetan in the right column, in display order). Tap the
+#                 matching pairs; the page ends by itself when all are matched.
 #   translate_to_bo  english ([(English word, [word keys shown as its hints])]),
 #                 answer (word keys in order), bank (word keys shown as Tibetan
 #                 tiles, in display order), hard (optional HARD EXERCISE tag),
@@ -166,10 +174,20 @@ SECTION_2 = {
 # learner missed anything so far, the app shows "Let's fix some mistakes" and
 # re-asks those pages before going on.
 #
+# Pages are numbered 1, 2, 3... through the whole course, in the order they are
+# played (session 1 of the first lesson first). A page's number is its place,
+# not stored anywhere: adding, removing or moving a page renumbers every page
+# after it. Parked pages have no number. List them with:
+#     python -m app.seed.pages
+#
 # Any step can also set "cheer_after": "text". After that page (and any
 # mistakes being fixed), the yak says the text on its own page with CONTINUE.
+# "cheer_before": "text" does the same just before that page (on a session's
+# first page it opens the session). "cheer_pose" picks the yak's pose for them
+# (a pose name from app/lib/core/characters.dart, e.g. "notes"; default
+# "ready").
 LESSON_SCRIPTS = {
-    (0, 0, 1): [  # Unit 1 · circle 1 · Lesson 1 of 4
+    (0, 0, 1): [  # Unit 1 · node 1 · Session 1 of 4
         {
             "type": "select_image",
             "word": "dpe_deb",
@@ -195,6 +213,22 @@ LESSON_SCRIPTS = {
             "bank": ["gcig", "dpe_deb", "di", "ku_shu"],
         },
         {
+            "type": "translate_tap",
+            "sentence": ["ku_shu", "gcig"],
+            "hints": {"ku_shu": ["apple", "an apple", "the apple"], "gcig": ["an", "a", "one"]},
+            "answer": ["An", "apple"],
+            "bank": ["Tashi", "An", "apple"],
+        },
+        {
+            "type": "translate_tap",
+            "sentence": ["dpe_deb", "de"],
+            "hints": {"dpe_deb": ["book", "a book", "the book"], "de": ["that", "it", "those"]},
+            "answer": ["That", "book"],
+            "bank": ["Tashi", "That", "book"],
+        },
+    ],
+    (0, 0, 2): [  # Unit 1 · node 1 · Session 2 of 4
+        {
             "type": "select_image",
             "word": "bu",
             "choices": ["dpe_deb", "bu_mo", "ku_shu", "bu"],
@@ -206,6 +240,11 @@ LESSON_SCRIPTS = {
             "hints": {"bu": ["boy", "a boy", "the boy"], "di": ["this", "she", "her"]},
             "answer": ["This", "boy"],
             "bank": ["Tashi", "This", "boy"],
+        },
+        {
+            "type": "select_translation",
+            "word": "bu",
+            "choices": ["bu", "dpe_deb", "sems_can"],
         },
         {
             "type": "select_image",
@@ -221,6 +260,18 @@ LESSON_SCRIPTS = {
             "bank": ["Tashi", "That", "girl"],
             "fix_mistakes_after": True,
         },
+        {
+            "type": "select_translation",
+            "word": "bu_mo",
+            "choices": ["ku_shu", "bu", "bu_mo"],
+        },
+        {
+            "type": "match",
+            "english": ["bu", "ku_shu", "bu_mo", "dpe_deb"],
+            "tibetan": ["dpe_deb", "bu_mo", "ku_shu", "bu"],
+        },
+    ],
+    (0, 0, 3): [  # Unit 1 · node 1 · Session 3 of 4
         {
             "type": "translate_tap",
             "sentence": ["dpe_deb"],
@@ -295,36 +346,70 @@ LESSON_SCRIPTS = {
             "hard": True,
         },
     ],
-    (0, 0, 3): [  # Unit 1 · circle 1 · Lesson 3 of 4
+    (0, 0, 4): [  # Unit 1 · node 1 · Session 4 of 4 · recap
+        # book
         {
             "type": "select_image",
-            "word": "mi",
-            "choices": ["ku_shu", "dpe_deb", "mi", "sems_can"],
-            "new_word": True,
+            "word": "dpe_deb",
+            "choices": ["bu", "ku_shu", "dpe_deb", "bu_mo"],
+            "cheer_before": "Let's recap!",
+            "cheer_pose": "notes",
+        },
+        {
+            "type": "listen_tap",
+            "sentence": ["dpe_deb", "de"],
+            "english": "that book",
+            "bank": ["di", "dpe_deb", "bu", "de"],
+        },
+        # apple
+        {
+            "type": "select_image",
+            "word": "ku_shu",
+            "choices": ["dpe_deb", "ku_shu", "bu_mo", "bu"],
+        },
+        {
+            "type": "translate_tap",
+            "sentence": ["ku_shu", "gcig"],
+            "hints": {"ku_shu": ["apple", "an apple", "the apple"], "gcig": ["an", "a", "one"]},
+            "answer": ["An", "apple"],
+            "bank": ["book", "An", "apple"],
+        },
+        # boy
+        {
+            "type": "select_image",
+            "word": "bu",
+            "choices": ["bu_mo", "dpe_deb", "bu", "ku_shu"],
+        },
+        {
+            "type": "select_translation",
+            "word": "bu",
+            "choices": ["bu_mo", "bu", "ku_shu"],
+        },
+        # girl
+        {
+            "type": "select_image",
+            "word": "bu_mo",
+            "choices": ["ku_shu", "bu", "dpe_deb", "bu_mo"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [("That", ["de"]), ("girl", ["bu_mo"])],
+            "answer": ["bu_mo", "de"],
+            "bank": ["bu", "de", "bu_mo", "di"],
+        },
+        # and
+        {
+            "type": "translate_to_bo",
+            "english": [("Boy", ["bu"]), ("and", ["dang"]), ("girl", ["bu_mo"])],
+            "answer": ["bu", "dang", "bu_mo"],
+            "bank": ["bu_mo", "dang", "ku_shu", "bu"],
         },
     ],
 }
 
 # Finished pages kept for later, keyed like LESSON_SCRIPTS. Nothing reads this,
 # so they are not shown in the app; move a step into LESSON_SCRIPTS to use it.
-PARKED_STEPS = {
-    (0, 0, 1): [  # Unit 1 · circle 1 · Lesson 1 of 4
-        {
-            "type": "translate_tap",
-            "sentence": ["ku_shu", "gcig"],
-            "hints": {"ku_shu": ["apple", "an apple", "the apple"], "gcig": ["an", "a", "one"]},
-            "answer": ["An", "apple"],
-            "bank": ["Tashi", "An", "apple"],
-        },
-        {
-            "type": "translate_tap",
-            "sentence": ["dpe_deb", "de"],
-            "hints": {"dpe_deb": ["book", "a book", "the book"], "de": ["that", "it", "those"]},
-            "answer": ["That", "book"],
-            "bank": ["Tashi", "That", "book"],
-        },
-    ],
-}
+PARKED_STEPS = {}
 
 # Node layout per unit, like Duolingo: lessons, a practice node, a chest and a unit review.
 UNIT_NODES = [
@@ -336,9 +421,9 @@ UNIT_NODES = [
     ("review", "Unit review", 20),
 ]
 
-# How many times each kind of node is played before it's done. Duolingo's
-# lesson circles fill a quarter of their ring per pass ("Lesson 1 of 4").
-NODE_PARTS = {"lesson": 4}
+# How many sessions each kind of node has before it's done. A lesson's ring
+# fills a quarter per session ("Session 1 of 4").
+NODE_SESSIONS = {"lesson": 4}
 
 CONSONANTS = [
     ("ཀ", "ka"), ("ཁ", "kha"), ("ག", "ga"), ("ང", "nga"),

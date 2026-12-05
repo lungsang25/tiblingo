@@ -51,7 +51,7 @@ Json _lesson(
   int order,
   String kind,
   String status, {
-  int partsDone = 0,
+  int sessionsDone = 0,
 }) => {
   'id': id,
   'order': order,
@@ -59,85 +59,88 @@ Json _lesson(
   'title': 'Lesson $order',
   'xp_reward': 10,
   'status': status,
-  'parts': kind == 'lesson' ? 4 : 1,
-  'parts_done': partsDone,
+  'sessions': kind == 'lesson' ? 4 : 1,
+  'sessions_done': sessionsDone,
 };
 
-/// [firstPartsDone]: plays done of the first lesson while it's current.
-Course fakeCourse({bool firstDone = false, int firstPartsDone = 0}) =>
-    Course.fromJson({
-      'current_lesson_id': firstDone ? 2 : 1,
-      'sections': [
+/// [firstSessionsDone]: plays done of the first lesson while it's current.
+Course fakeCourse({
+  bool firstDone = false,
+  int firstSessionsDone = 0,
+}) => Course.fromJson({
+  'current_lesson_id': firstDone ? 2 : 1,
+  'sections': [
+    {
+      'id': 1,
+      'order': 1,
+      'title': 'Section 1',
+      'description': 'Rookie',
+      'locked': false,
+      'units': [
         {
           'id': 1,
           'order': 1,
-          'title': 'Section 1',
-          'description': 'Rookie',
-          'locked': false,
-          'units': [
-            {
-              'id': 1,
-              'order': 1,
-              'title': 'Form basic sentences',
-              'title_bo': '',
-              'color': '#D4823C',
-              'character_key': 'host1',
-              'guidebook': [],
-              'lessons': [
-                _lesson(
-                  1,
-                  1,
-                  'lesson',
-                  firstDone ? 'completed' : 'current',
-                  partsDone: firstDone ? 4 : firstPartsDone,
-                ),
-                _lesson(2, 2, 'lesson', firstDone ? 'current' : 'locked'),
-                _lesson(3, 3, 'chest', 'locked'),
-              ],
-            },
-            {
-              'id': 2,
-              'order': 2,
-              'title': 'Talk about food',
-              'title_bo': '',
-              'color': '#CE82FF',
-              'character_key': 'host2',
-              'guidebook': [],
-              'lessons': [_lesson(4, 1, 'lesson', 'locked')],
-            },
-            {
-              'id': 3,
-              'order': 3,
-              'title': 'Form the plural',
-              'title_bo': '',
-              'color': '#1CB0F6',
-              'character_key': 'host3',
-              'guidebook': [],
-              'lessons': [_lesson(5, 1, 'lesson', 'locked')],
-            },
+          'title': 'Form basic sentences',
+          'title_bo': '',
+          'color': '#D4823C',
+          'character_key': 'host1',
+          'guidebook': [],
+          'lessons': [
+            _lesson(
+              1,
+              1,
+              'lesson',
+              firstDone ? 'completed' : 'current',
+              sessionsDone: firstDone ? 4 : firstSessionsDone,
+            ),
+            _lesson(2, 2, 'lesson', firstDone ? 'current' : 'locked'),
+            _lesson(3, 3, 'chest', 'locked'),
           ],
         },
         {
           'id': 2,
           'order': 2,
-          'title': 'Section 2',
-          'description': 'Learn words, phrases, and grammar concepts for basic interactions',
-          'locked': true,
-          'units': [
-            {
-              'id': 3,
-              'order': 1,
-              'title': 'Order at a restaurant',
-              'title_bo': '',
-              'color': '#00CD9C',
-              'character_key': 'host1',
-              'guidebook': [],
-              'lessons': [],
-            },
-          ],
+          'title': 'Talk about food',
+          'title_bo': '',
+          'color': '#CE82FF',
+          'character_key': 'host2',
+          'guidebook': [],
+          'lessons': [_lesson(4, 1, 'lesson', 'locked')],
+        },
+        {
+          'id': 3,
+          'order': 3,
+          'title': 'Form the plural',
+          'title_bo': '',
+          'color': '#1CB0F6',
+          'character_key': 'host3',
+          'guidebook': [],
+          'lessons': [_lesson(5, 1, 'lesson', 'locked')],
         },
       ],
-    });
+    },
+    {
+      'id': 2,
+      'order': 2,
+      'title': 'Section 2',
+      'description':
+          'Learn words, phrases, and grammar concepts for basic interactions',
+      'locked': true,
+      'units': [
+        {
+          'id': 3,
+          'order': 1,
+          'title': 'Order at a restaurant',
+          'title_bo': '',
+          'color': '#00CD9C',
+          'character_key': 'host1',
+          'guidebook': [],
+          'lessons': [],
+        },
+      ],
+    },
+  ],
+});
 
 LessonDetail fakeLesson() => LessonDetail.fromJson({
   'id': 1,
@@ -220,9 +223,9 @@ class FakeRepo extends Fake implements TiblingoRepository {
 
   @override
   Future<Course> course() async =>
-      fakeCourse(firstDone: firstDone, firstPartsDone: firstPartsDone);
+      fakeCourse(firstDone: firstDone, firstSessionsDone: firstSessionsDone);
 
-  int firstPartsDone = 0;
+  int firstSessionsDone = 0;
 
   /// Replaces [fakeLesson] when set.
   LessonDetail? lessonDetail;

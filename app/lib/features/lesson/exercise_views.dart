@@ -30,6 +30,7 @@ class ExerciseView extends StatelessWidget {
     required this.onChanged,
     this.correct,
     this.previousMistake = false,
+    this.onSolved,
   });
 
   final Exercise exercise;
@@ -42,6 +43,13 @@ class ExerciseView extends StatelessWidget {
 
   /// A missed exercise asked again: shows "PREVIOUS MISTAKE" above the title.
   final bool previousMistake;
+
+  /// Pages with no Check (`match`) call this once they're done; `firstTry`
+  /// is false if the learner made any mistake on the way.
+  final void Function(bool firstTry)? onSolved;
+
+  /// Exercise types that finish by themselves, without Check.
+  static const selfChecking = {'match'};
 
   @override
   Widget build(BuildContext context) =>
@@ -86,6 +94,14 @@ class ExerciseView extends StatelessWidget {
         locked: locked,
         onChanged: onChanged,
       ),
+      'select_translation' => _SelectTranslation(
+        correct: correct,
+        exercise: exercise,
+        characterKey: characterKey,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'match' => _Match(exercise: exercise, locked: locked, onSolved: onSolved),
       _ => Center(child: Text('Unsupported exercise: ${exercise.type}')),
     };
   }
@@ -537,6 +553,263 @@ class _SelectImageState extends State<_SelectImage> with _PlaysAudio {
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// "Select the correct translation": a character says an English word; the
+/// learner picks its Tibetan from full-width options (tapping one says it).
+///
+/// Payload: `english`, `options` [{tibetan, word}], `answer` (a tibetan text),
+/// `speaker` (optional character key; defaults to the unit's host).
+class _SelectTranslation extends StatefulWidget {
+  const _SelectTranslation({
+    this.correct,
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+  final bool? correct;
+
+  @override
+  State<_SelectTranslation> createState() => _SelectTranslationState();
+}
+
+class _SelectTranslationState extends State<_SelectTranslation>
+    with _PlaysAudio {
+  String? _selected;
+
+  List<Map> get _options =>
+      (widget.exercise.payload['options'] as List).cast<Map>();
+
+  @override
+  void initState() {
+    super.initState();
+    preloadAudio([
+      for (final o in _options)
+        if (o['word'] != null) Media.wordAudio(o['word'] as String),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.exercise.payload;
+    final speaker = p['speaker'] as String? ?? widget.characterKey;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CharacterImage(characterKey: speaker, pose: Pose.talk, size: 150),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: SpeechBubble(
+                  child: Text(
+                    p['english'] as String,
+                    key: const Key('prompt-english'),
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 40),
+        for (final o in _options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OptionTile(
+              key: Key('option-${o['tibetan']}'),
+              selected: _selected == o['tibetan'],
+              correct: widget.correct,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              onTap: widget.locked
+                  ? null
+                  : () {
+                      if (o['word'] != null) {
+                        playAsset(Media.wordAudio(o['word'] as String));
+                      }
+                      setState(() => _selected = o['tibetan'] as String);
+                      widget.onChanged(_selected);
+                    },
+              child: Center(
+                child: Text(
+                  o['tibetan'] as String,
+                  style: tibetanStyle(
+                    size: 26,
+                    color: OptionTile.inkFor(
+                      selected: _selected == o['tibetan'],
+                      correct: widget.correct,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Tap the matching pairs": English words on the left, their Tibetan on the
+/// right, each column in its own order. Tap one of each: a right pair flashes
+/// green and fades out, a wrong one flashes red. Tapping a Tibetan word says
+/// it. When every pair is matched the page calls `onSolved` (no Check).
+///
+/// Payload: `english` [{text, word}], `tibetan` [{text, word}] (pairs share a
+/// `word` key), `answer` (word keys).
+class _Match extends StatefulWidget {
+  const _Match({required this.exercise, required this.locked, this.onSolved});
+
+  final Exercise exercise;
+  final bool locked;
+  final void Function(bool firstTry)? onSolved;
+
+  @override
+  State<_Match> createState() => _MatchState();
+}
+
+class _MatchState extends State<_Match> with _PlaysAudio {
+  static const flash = Duration(milliseconds: 400);
+
+  int? _en; // selected index in the English column
+  int? _bo; // selected index in the Tibetan column
+  bool? _pairRight; // set while a picked pair flashes green/red
+  final Set<String> _matched = {}; // word keys
+  int _mistakes = 0;
+
+  List<Map> _column(String side) =>
+      (widget.exercise.payload[side] as List).cast<Map>();
+
+  /// Dings and buzzes play on their own players: playing a clip stops the
+  /// others in its set, and a word must not be cut off by the ding.
+  final _sfx = AudioClips();
+
+  @override
+  void initState() {
+    super.initState();
+    _sfx.preload([Media.sfx('correct'), Media.sfx('wrong')]);
+    preloadAudio([
+      for (final t in _column('tibetan'))
+        if (t['word'] != null) Media.wordAudio(t['word'] as String),
+    ]);
+  }
+
+  @override
+  void dispose() {
+    _sfx.dispose();
+    super.dispose();
+  }
+
+  void _tap({required bool english, required int i}) {
+    if (widget.locked || _pairRight != null) return;
+    if (!english) {
+      final key = _column('tibetan')[i]['word'] as String?;
+      if (key != null) playAsset(Media.wordAudio(key));
+    }
+    setState(() {
+      if (english) {
+        _en = _en == i ? null : i;
+      } else {
+        _bo = _bo == i ? null : i;
+      }
+    });
+    if (_en != null && _bo != null) _judge();
+  }
+
+  void _judge() {
+    final en = _column('english')[_en!]['word'] as String;
+    final bo = _column('tibetan')[_bo!]['word'] as String;
+    final right = en == bo;
+    if (!right) _mistakes++;
+    _sfx.play(Media.sfx(right ? 'correct' : 'wrong'));
+    setState(() => _pairRight = right);
+    Future.delayed(flash, () {
+      if (!mounted) return;
+      setState(() {
+        if (right) _matched.add(en);
+        _en = _bo = _pairRight = null;
+      });
+      if (_matched.length == _column('english').length) {
+        widget.onSolved?.call(_mistakes == 0);
+      }
+    });
+  }
+
+  Widget _tile({required bool english, required int i, required Map item}) {
+    final done = _matched.contains(item['word']);
+    final selected = english ? _en == i : _bo == i;
+    final text = item['text'] as String;
+    final ink = done
+        ? AppColors.faint
+        : OptionTile.inkFor(selected: selected, correct: _pairRight);
+    return OptionTile(
+      key: Key('match-${english ? 'en' : 'bo'}-$i'),
+      selected: selected,
+      correct: _pairRight,
+      disabled: done,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      onTap: () => _tap(english: english, i: i),
+      child: SizedBox(
+        height: 56,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              text,
+              style: english
+                  ? TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    )
+                  : tibetanStyle(size: 26, color: ink),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final english = _column('english');
+    final tibetan = _column('tibetan');
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        const SizedBox(height: 60),
+        for (var i = 0; i < english.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _tile(english: true, i: i, item: english[i]),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: _tile(english: false, i: i, item: tibetan[i]),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -1093,7 +1366,8 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
   }
 
   Widget _tapHintOverlay(BuildContext context) {
-    final box = _tapHintWordKey.currentContext?.findRenderObject() as RenderBox?;
+    final box =
+        _tapHintWordKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return const SizedBox.shrink();
     final i = _tapHintWord!;
     final radius = box.size.longestSide / 2 + 8;

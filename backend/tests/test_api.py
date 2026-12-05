@@ -61,22 +61,27 @@ async def test_locked_lesson_forbidden(auth_client):
     assert (await auth_client.get(f"/lessons/{locked_id}")).status_code == 403
 
 
-async def test_each_play_of_a_circle_serves_its_part(auth_client):
+async def test_each_session_of_a_lesson_serves_its_script(auth_client):
     _, current = await _current_lesson(auth_client)
 
-    async def first_word():
+    async def first_page():
         lesson = (await auth_client.get(f"/lessons/{current}")).json()
-        return lesson["exercises"][0]["payload"]["word"]
+        page = lesson["exercises"][0]
+        word = page["payload"].get("word") or page["payload"]["words"][0]["word"]
+        return page["type"], word
 
-    # Lesson 1 of 4; part 2 isn't written yet so it replays part 1.
-    assert await first_word() == "dpe_deb"
+    # Every session of 4 has its own script.
+    assert await first_page() == ("select_image", "dpe_deb")  # page 1
     await _complete(auth_client, current)
-    assert await first_word() == "dpe_deb"
+    assert await first_page() == ("select_image", "bu")  # page 5
     await _complete(auth_client, current)
-    # Lesson 3 of 4 has its own script; part 4 replays it until written.
-    assert await first_word() == "mi"
+    assert await first_page() == ("translate_tap", "dpe_deb")  # page 12
+    # Session 4 is the recap: the yak opens it before the first page.
     await _complete(auth_client, current)
-    assert await first_word() == "mi"
+    assert await first_page() == ("select_image", "dpe_deb")
+    lesson = (await auth_client.get(f"/lessons/{current}")).json()
+    first = lesson["exercises"][0]["payload"]
+    assert (first["cheer_before"], first["cheer_pose"]) == ("Let's recap!", "notes")
 
 
 async def test_complete_lesson_awards_xp_streak_and_unlocks(auth_client):
@@ -95,18 +100,18 @@ async def test_complete_lesson_awards_xp_streak_and_unlocks(auth_client):
     assert reward["xp_earned"] == 10
     assert reward["stats"]["streak"] == 1 and reward["stats"]["hearts"] == 4
 
-    # A lesson circle takes 4 plays: after the first it's still current, 1/4.
+    # A lesson takes 4 sessions: after the first it's still current, 1/4.
     course, nxt = await _current_lesson(auth_client)
     lessons = course["sections"][0]["units"][0]["lessons"]
     assert nxt == current and lessons[0]["status"] == "current"
-    assert (lessons[0]["parts"], lessons[0]["parts_done"]) == (4, 1)
+    assert (lessons[0]["sessions"], lessons[0]["sessions_done"]) == (4, 1)
     assert (await auth_client.get(f"/lessons/{current}")).status_code == 200
     for _ in range(3):
         await _complete(auth_client, current)
     course, nxt = await _current_lesson(auth_client)
     lessons = course["sections"][0]["units"][0]["lessons"]
-    assert lessons[0]["status"] == "completed" and lessons[0]["parts_done"] == 4
-    assert lessons[1]["id"] == nxt and lessons[1]["parts_done"] == 0
+    assert lessons[0]["status"] == "completed" and lessons[0]["sessions_done"] == 4
+    assert lessons[1]["id"] == nxt and lessons[1]["sessions_done"] == 0
 
     mistakes = (await auth_client.get("/practice/mistakes")).json()
     assert [m["exercise"]["id"] for m in mistakes] == [mistake_id]

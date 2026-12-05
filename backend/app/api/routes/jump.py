@@ -13,7 +13,7 @@ from app.core.security import get_current_user
 from app.models import Exercise, LessonCompletion, Section, Unit, User, XpEvent
 from app.schemas import ExerciseOut, JumpCompleteIn, JumpResultOut, SessionOut
 from app.services.progress import (
-    parts_done,
+    sessions_done,
     units_skipped_by_jump,
     units_skipped_by_section_jump,
 )
@@ -68,12 +68,12 @@ async def _grade_test(
     passed = body.total - body.correct < s.jump_max_mistakes
     xp = 0
     if passed:
-        done = await parts_done(session, user.id)
+        done = await sessions_done(session, user.id)
         accuracy = body.correct / body.total if body.total else 1.0
         for unit in skipped:
             for lesson in unit.lessons:
-                # fill in every part not yet played
-                for _ in range(lesson.parts - done.get(lesson.id, 0)):
+                # fill in every session not yet played
+                for _ in range(lesson.sessions - done.get(lesson.id, 0)):
                     session.add(
                         LessonCompletion(
                             user_id=user.id, lesson_id=lesson.id, xp=0,

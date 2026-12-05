@@ -12,8 +12,16 @@ const _exercise = Exercise(
   payload: {
     'audio': 'bu_di',
     'words': [
-      {'text': 'བུ་', 'word': 'bu', 'hints': ['boy', 'a boy', 'the boy']},
-      {'text': 'འདི་', 'word': 'di', 'hints': ['this', 'she', 'her']},
+      {
+        'text': 'བུ་',
+        'word': 'bu',
+        'hints': ['boy', 'a boy', 'the boy'],
+      },
+      {
+        'text': 'འདི་',
+        'word': 'di',
+        'hints': ['this', 'she', 'her'],
+      },
     ],
     'tokens': ['Tashi', 'This', 'boy'],
     'answer': ['This', 'boy'],
@@ -62,11 +70,26 @@ void main() {
         'speaker': 'mascot',
         'pose': 'crossed',
         'words': [
-          {'text': 'A', 'hints': ['གཅིག་']},
-          {'text': 'boy', 'hints': ['བུ་']},
-          {'text': 'and', 'hints': ['དང་']},
-          {'text': 'a', 'hints': ['གཅིག་']},
-          {'text': 'girl', 'hints': ['བུ་མོ་']},
+          {
+            'text': 'A',
+            'hints': ['གཅིག་'],
+          },
+          {
+            'text': 'boy',
+            'hints': ['བུ་'],
+          },
+          {
+            'text': 'and',
+            'hints': ['དང་'],
+          },
+          {
+            'text': 'a',
+            'hints': ['གཅིག་'],
+          },
+          {
+            'text': 'girl',
+            'hints': ['བུ་མོ་'],
+          },
         ],
         'tokens': [
           {'text': 'བུ་', 'word': 'bu'},
@@ -156,9 +179,21 @@ void main() {
         'new_word': true,
         'tap_hint_word': 1,
         'words': [
-          {'text': 'དཔེ་དེབ་', 'word': 'dpe_deb', 'hints': ['book']},
-          {'text': 'དང་', 'word': 'dang', 'hints': ['and', 'with']},
-          {'text': 'ཀུ་ཤུ་', 'word': 'ku_shu', 'hints': ['apple']},
+          {
+            'text': 'དཔེ་དེབ་',
+            'word': 'dpe_deb',
+            'hints': ['book'],
+          },
+          {
+            'text': 'དང་',
+            'word': 'dang',
+            'hints': ['and', 'with'],
+          },
+          {
+            'text': 'ཀུ་ཤུ་',
+            'word': 'ku_shu',
+            'hints': ['apple'],
+          },
         ],
         'tokens': ['and', 'apple', 'Book', 'boy'],
         'answer': ['Book', 'and', 'apple'],

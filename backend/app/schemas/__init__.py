@@ -64,8 +64,8 @@ class LessonOut(BaseModel):
     title: str
     xp_reward: int
     status: str  # locked | current | completed
-    parts: int = 1  # plays needed to complete the node
-    parts_done: int = 0
+    sessions: int = 1  # plays needed to complete the node
+    sessions_done: int = 0
 
 
 class UnitOut(BaseModel):

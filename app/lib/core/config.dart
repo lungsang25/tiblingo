@@ -25,3 +25,8 @@ const _devPassword = String.fromEnvironment('DEV_PASSWORD');
     kDebugMode && _devEmail.isNotEmpty && _devPassword.isNotEmpty
     ? (email: _devEmail, password: _devPassword)
     : null;
+
+/// Development shortcut: with `"DEV_OPEN_LESSON": true` in dev.json, debug builds
+/// open the current lesson straight after startup instead of stopping on Home.
+/// Pair it with `python -m app.goto` in backend/ to pick which lesson is current.
+const devOpenLesson = kDebugMode && bool.fromEnvironment('DEV_OPEN_LESSON');

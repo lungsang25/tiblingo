@@ -472,5 +472,40 @@ void main() {
       await settle(tester, 10);
       expect(repo.completed, isNotNull);
     });
+
+    testWidgets('cheer_before on the first page opens the session', (
+      tester,
+    ) async {
+      final first = _meaning(31, 'ང', 'I');
+      await start(tester, [
+        {
+          ...first,
+          'payload': {
+            ...first['payload'] as Map,
+            'cheer_before': "Let's recap!",
+            'cheer_pose': 'notes',
+          },
+        },
+        _meaning(32, 'ཁྱེད་རང', 'you'),
+      ]);
+
+      expect(cheer, findsOneWidget);
+      expect(find.text("Let's recap!"), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CharacterImage && w.pose == Pose.notes,
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('check')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('continue')));
+      await settle(tester, 3);
+      expect(cheer, findsNothing);
+      expect(_bo(tester), 'ང');
+      await _answer(tester, 'I');
+      expect(cheer, findsNothing); // shown once only
+      expect(_bo(tester), 'ཁྱེད་རང');
+    });
   });
 }

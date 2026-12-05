@@ -456,10 +456,10 @@ class _NodePopover extends StatelessWidget {
         'Review +${lesson.xpReward} XP',
         'Level ${index + 1} of ${unit.lessons.length} · completed',
       ),
-      // A node played in parts: say which part is next.
-      _ when lesson.parts > 1 => (
+      // A node played in sessions: say which session is next.
+      _ when lesson.sessions > 1 => (
         'Start +${lesson.xpReward} XP',
-        'Lesson ${lesson.partsDone + 1} of ${lesson.parts}',
+        'Session ${lesson.sessionsDone + 1} of ${lesson.sessions}',
       ),
       _ => (
         'Start +${lesson.xpReward} XP',

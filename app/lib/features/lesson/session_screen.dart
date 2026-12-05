@@ -111,6 +111,9 @@ class _Loaded {
 
 enum _Phase { answering, correct, wrong, skipped }
 
+/// A full-screen yak page with CONTINUE (`cheer_before` / `cheer_after`).
+typedef _Cheer = ({String text, Pose pose});
+
 const _praises = ['Awesome!', 'Nicely done!', 'Great job!', 'Amazing!'];
 
 /// Exercise types that need the learner to listen.
@@ -199,12 +202,14 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// Showing the "Let's fix some mistakes" screen before the re-asks.
   bool _fixIntro = false;
 
-  /// `cheer_after` pages not yet passed, as (place, text), ascending. Kept by
-  /// place so a cheer still shows when its page is skipped.
-  final List<(int, String)> _cheers = [];
+  /// Yak screens not yet shown, as (place, cheer), ascending: one shows
+  /// before the first page whose place is past its own. `cheer_after` on page
+  /// i sits at i, `cheer_before` at i - 1. Kept by place so a cheer still
+  /// shows when its page is skipped.
+  final List<(int, _Cheer)> _cheers = [];
 
-  /// Text of the yak's cheer screen now showing, if any.
-  String? _cheer;
+  /// The yak's cheer screen now showing, if any.
+  _Cheer? _cheer;
 
   /// The cheer is the last screen: its Continue completes the session.
   bool _finishAfterCheer = false;
@@ -240,11 +245,18 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     for (final (i, e) in _queue.indexed) {
       _position[e] = i;
       if (e.payload['fix_mistakes_after'] == true) _checkpoints.add(i);
-      final cheer = e.payload['cheer_after'];
-      if (cheer is String && widget.spec is LessonSpec) {
-        _cheers.add((i, cheer));
+      if (widget.spec is LessonSpec) {
+        final pose =
+            Pose.values.asNameMap()[e.payload['cheer_pose']] ?? Pose.ready;
+        final before = e.payload['cheer_before'];
+        if (before is String) _cheers.add((i - 1, (text: before, pose: pose)));
+        final after = e.payload['cheer_after'];
+        if (after is String) _cheers.add((i, (text: after, pose: pose)));
       }
     }
+    _cheer = _takeCheer(
+      0,
+    ); // a cheer_before on the first page opens the session
     _lives = loaded.maxMistakes;
     _total = _queue.length;
     _characterKey = loaded.characterKey;
@@ -289,6 +301,19 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     });
   }
 
+  /// A page with no Check (`match`) was finished: count it and move on.
+  /// Mistakes made while matching cost no hearts and aren't re-asked.
+  void _solved(bool firstTry) {
+    if (_phase != _Phase.answering) return;
+    final id = _current.id;
+    setState(() {
+      _phase = _Phase.correct;
+      if (firstTry && !_wrongOnce.contains(id)) _rightFirstTry.add(id);
+      _done++;
+    });
+    _continue();
+  }
+
   Future<void> _continue() async {
     final wasWrong = _phase == _Phase.wrong;
     if (widget.spec.usesHearts && _hearts <= 0) {
@@ -328,28 +353,28 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 
   /// Consumes the cheers placed before [place]; returns the latest of them.
-  String? _takeCheer(int place) {
-    String? text;
+  _Cheer? _takeCheer(int place) {
+    _Cheer? cheer;
     while (_cheers.isNotEmpty && _cheers.first.$1 < place) {
-      text = _cheers.removeAt(0).$2;
+      cheer = _cheers.removeAt(0).$2;
     }
-    return text;
+    return cheer;
   }
 
   /// The cheer due before the next page. Waits while re-asks are coming, so
   /// it always follows the fixed mistakes.
-  String? _cheerBeforeNext() {
+  _Cheer? _cheerBeforeNext() {
     if (_queue.isEmpty || _retries.contains(_queue.first)) return null;
     return _takeCheer(_position[_queue.first]!);
   }
 
   /// Shows a cheer due at the end of the session. False if there is none.
   bool _cheerBeforeFinish() {
-    final text = _takeCheer(_position.length);
-    if (text == null) return false;
+    final cheer = _takeCheer(_position.length);
+    if (cheer == null) return false;
     setState(() {
       _fixIntro = false;
-      _cheer = text;
+      _cheer = cheer;
       _finishAfterCheer = true;
     });
     return true;
@@ -633,6 +658,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               if (!snap.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
+              if (_total == 0 && widget.spec is LessonSpec) {
+                return _ComingUp(
+                  onBack: () => context.go(widget.spec.returnTo),
+                );
+              }
               if (_total == 0) {
                 return _LoadError(
                   message: 'Nothing to practice yet.',
@@ -650,9 +680,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     Expanded(
                       child: BigCharacterSays(
                         key: const Key('cheer'),
-                        text: cheer,
+                        text: cheer.text,
                         characterKey: mascot.key,
-                        pose: Pose.ready,
+                        pose: cheer.pose,
                         size: 260,
                       ),
                     ),
@@ -696,26 +726,28 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                           _ => null,
                         },
                         onChanged: (a) => setState(() => _answer = a),
+                        onSolved: _solved,
                       ),
                     ),
-                    _BottomPanel(
-                      phase: _phase,
-                      exercise: _current,
-                      praise: _praise,
-                      canCheck: _answer != null,
-                      busy: _submitting,
-                      onCheck: _check,
-                      // A jump test must be answered in full to count.
-                      onCantListen:
-                          _lives == null &&
-                              _listeningTypes.contains(_current.type)
-                          ? () => setState(() => _phase = _Phase.skipped)
-                          : null,
-                      onUndoSkip: () =>
-                          setState(() => _phase = _Phase.answering),
-                      onSkipContinue: _continueWithoutListening,
-                      onContinue: _continue,
-                    ),
+                    if (!ExerciseView.selfChecking.contains(_current.type))
+                      _BottomPanel(
+                        phase: _phase,
+                        exercise: _current,
+                        praise: _praise,
+                        canCheck: _answer != null,
+                        busy: _submitting,
+                        onCheck: _check,
+                        // A jump test must be answered in full to count.
+                        onCantListen:
+                            _lives == null &&
+                                _listeningTypes.contains(_current.type)
+                            ? () => setState(() => _phase = _Phase.skipped)
+                            : null,
+                        onUndoSkip: () =>
+                            setState(() => _phase = _Phase.answering),
+                        onSkipContinue: _continueWithoutListening,
+                        onContinue: _continue,
+                      ),
                   ],
                 ],
               );
@@ -943,6 +975,36 @@ class _BottomPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A lesson whose pages aren't written yet: the yak says it's on its way.
+class _ComingUp extends StatelessWidget {
+  const _ComingUp({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('lesson-coming-up'),
+    children: [
+      const Expanded(
+        child: BigCharacterSays(
+          text: "Lesson coming up!\nWe're still writing this one.",
+          characterKey: 'mascot',
+          pose: Pose.pencil,
+          size: 240,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.all(16),
+        child: DuoButton(
+          key: const Key('coming-up-back'),
+          label: 'Back to the path',
+          onPressed: onBack,
+        ),
+      ),
+    ],
+  );
 }
 
 class _LoadError extends StatelessWidget {

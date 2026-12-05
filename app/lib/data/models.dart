@@ -81,8 +81,8 @@ class LessonNode {
     required this.title,
     required this.xpReward,
     required this.status,
-    this.parts = 1,
-    this.partsDone = 0,
+    this.sessions = 1,
+    this.sessionsDone = 0,
   });
 
   final int id;
@@ -92,9 +92,9 @@ class LessonNode {
   final int xpReward;
   final NodeStatus status;
 
-  /// Plays needed to complete the node ("Lesson 1 of 4"), and plays done.
-  final int parts;
-  final int partsDone;
+  /// Plays needed to complete the node ("Session 1 of 4"), and plays done.
+  final int sessions;
+  final int sessionsDone;
 
   factory LessonNode.fromJson(Json j) => LessonNode(
     id: j['id'] as int,
@@ -103,8 +103,8 @@ class LessonNode {
     title: j['title'] as String,
     xpReward: j['xp_reward'] as int,
     status: NodeStatus.values.byName(j['status'] as String),
-    parts: j['parts'] as int? ?? 1,
-    partsDone: j['parts_done'] as int? ?? 0,
+    sessions: j['sessions'] as int? ?? 1,
+    sessionsDone: j['sessions_done'] as int? ?? 0,
   );
 }
 
@@ -225,7 +225,7 @@ class Exercise {
 
   final int id;
   // select_meaning | select_tibetan | translate | select_image | listen_tap |
-  // translate_tap | translate_to_bo
+  // translate_tap | translate_to_bo | select_translation
   final String type;
   final String prompt;
   final Json payload;
@@ -253,6 +253,7 @@ class Exercise {
 
   bool get solutionIsTibetan =>
       type == 'select_tibetan' ||
+      type == 'select_translation' ||
       type == 'listen_tap' ||
       type == 'translate_to_bo' ||
       (type == 'translate' && payload['direction'] == 'en_bo');

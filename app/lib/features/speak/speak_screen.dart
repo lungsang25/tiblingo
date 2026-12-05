@@ -17,7 +17,11 @@ class SpeakScreen extends StatelessWidget {
             Stack(
               alignment: Alignment.center,
               children: [
-                const Icon(Icons.mic_rounded, size: 120, color: AppColors.green),
+                const Icon(
+                  Icons.mic_rounded,
+                  size: 120,
+                  color: AppColors.green,
+                ),
                 Positioned(
                   right: 0,
                   bottom: 0,
@@ -52,7 +56,10 @@ class SpeakScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const _Benefit(Icons.record_voice_over_rounded, 'Speaking exercises'),
+            const _Benefit(
+              Icons.record_voice_over_rounded,
+              'Speaking exercises',
+            ),
             const _Benefit(Icons.graphic_eq_rounded, 'Pronunciation feedback'),
             const _Benefit(Icons.all_inclusive_rounded, 'Unlimited practice'),
             const SizedBox(height: 24),
