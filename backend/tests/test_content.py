@@ -42,3 +42,13 @@ def test_pages_are_numbered_in_play_order():
     assert [n for n, *_ in pages] == list(range(1, len(pages) + 1))
     in_order = [step for key in sorted(LESSON_SCRIPTS) for step in LESSON_SCRIPTS[key]]
     assert [step for *_, step in pages] == in_order
+
+
+def test_tapped_words_show_one_meaning():
+    for (u_index, node_index, session), steps in LESSON_SCRIPTS.items():
+        for etype, _, payload in build_scripted(steps):
+            for word in payload.get("words", []):
+                assert len(word["hints"]) == 1, (
+                    f"{(u_index, node_index, session)} {etype}: {word['text']} "
+                    f"shows {word['hints']}; give it the one meaning it has here"
+                )

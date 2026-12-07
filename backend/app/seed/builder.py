@@ -83,13 +83,16 @@ def _listen_tap(step: dict) -> tuple[str, str, dict]:
 def _translate_tap(step: dict) -> tuple[str, str, dict]:
     sentence = [VOCAB[k] for k in step["sentence"]]
     hints = step["hints"]
-    assert all(w.key in hints for w in sentence), "every sentence word needs hints"
+    assert all(w.key in hints for w in sentence), "every sentence word needs its meaning"
+    # One meaning per word: the one it has in this sentence.
+    assert all(isinstance(h, str) for h in hints.values()), "hints are one meaning each"
     answer = step["answer"]
     assert all(a in step["bank"] for a in answer), "every answer word must be in the bank"
     payload = {
         "audio": sentence_key(step["sentence"]),
         "words": [
-            {"text": w.tibetan + TSHEG, "word": w.key, "hints": hints[w.key]} for w in sentence
+            {"text": w.tibetan + TSHEG, "word": w.key, "hints": [hints[w.key]]}
+            for w in sentence
         ],
         "tokens": list(step["bank"]),
         "answer": list(answer),
@@ -106,8 +109,9 @@ def _translate_to_bo(step: dict) -> tuple[str, str, dict]:
     assert all(bank.count(k) >= answer.count(k) for k in answer), "bank must cover the answer"
     payload = {
         "words": [
-            {"text": text, "hints": [VOCAB[k].tibetan + TSHEG for k in hint_keys]}
-            for text, hint_keys in step["english"]
+            # One meaning per word: a single word key.
+            {"text": text, "hints": [VOCAB[key].tibetan + TSHEG]}
+            for text, key in step["english"]
         ],
         "tokens": [{"text": VOCAB[k].tibetan + TSHEG, "word": k} for k in bank],
         "answer": [VOCAB[k].tibetan + TSHEG for k in answer],

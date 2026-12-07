@@ -1,6 +1,7 @@
 """Synthesise the answer feedback sounds as dranyen (Tibetan lute) plucks.
 
-    python3 tools/make_sfx.py        # needs ffmpeg; writes app/assets/audio/sfx/*.mp3
+    python3 tools/make_sfx.py            # needs ffmpeg; writes app/assets/audio/sfx/*.mp3
+    python3 tools/make_sfx.py wrong      # or only the named sounds
 
 Original sounds, no samples: Karplus-Strong plucked strings shaped to suggest a
 dranyen (སྒྲ་སྙན) - doubled strings tuned a few cents apart, plucked near the
@@ -183,5 +184,11 @@ def write_mp3(name: str, samples: list[int]) -> None:
 
 
 if __name__ == "__main__":
-    write_mp3("correct", render(correct(), peak=0.7))
-    write_mp3("wrong", render(wrong(), peak=0.45))  # softer than correct
+    import sys
+
+    sounds = {
+        "correct": lambda: render(correct(), peak=0.7),
+        "wrong": lambda: render(wrong(), peak=0.45),  # softer than correct
+    }
+    for name in sys.argv[1:] or sounds:
+        write_mp3(name, sounds[name]())

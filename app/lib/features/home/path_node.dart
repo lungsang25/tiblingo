@@ -80,7 +80,9 @@ class PathNode extends StatelessWidget {
     // colour (the same as that unit's header bar) so it invites a tap.
     final locked = lesson.status == NodeStatus.locked && !jumpHere;
     final (face, icon) = switch (lesson.status) {
-      NodeStatus.completed => (AppColors.gold, Colors.white),
+      // Completed keeps its unit's colour, with two slanted shine streaks
+      // (_ShinePainter) to set it apart from the flat START circle.
+      NodeStatus.completed => (unitColor, Colors.white),
       NodeStatus.current => (unitColor, Colors.white),
       NodeStatus.locked when jumpHere => (unitColor, Colors.white),
       NodeStatus.locked => (AppColors.locked, AppColors.lockedDark),
@@ -92,6 +94,8 @@ class PathNode extends StatelessWidget {
     final bottom = darken(face, locked ? 0.03 : 0.06);
     // The START (current) and JUMP HERE? circles are flat, with no shine.
     final flat = jumpHere || lesson.status == NodeStatus.current;
+    // Completed circles are flat too, crossed by two slanted shine streaks.
+    final shiny = !jumpHere && lesson.status == NodeStatus.completed;
     return Semantics(
       button: true,
       label: jumpHere
@@ -105,7 +109,7 @@ class PathNode extends StatelessWidget {
           borderRadius: const BorderRadius.all(Radius.elliptical(size / 2, 33)),
           color: face,
           // flat circles are a plain colour, matching their unit header
-          gradient: flat
+          gradient: flat || shiny
               ? null
               : LinearGradient(
                   begin: Alignment.topCenter,
@@ -128,8 +132,15 @@ class PathNode extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // glossy highlight on the top of the dome
-              if (!flat)
+              if (shiny)
+                const Positioned.fill(
+                  child: CustomPaint(
+                    key: Key('node-shine'),
+                    painter: _ShinePainter(),
+                  ),
+                ),
+              // glossy highlight on the top of the dome (locked circles)
+              if (!flat && !shiny)
                 Positioned(
                   top: 5,
                   child: Container(
@@ -157,8 +168,6 @@ class PathNode extends StatelessWidget {
                 Icon(
                   switch (lesson.status) {
                     NodeStatus.locked => Icons.lock_rounded,
-                    NodeStatus.completed when lesson.kind == 'lesson' =>
-                      Icons.check_rounded,
                     _ => iconForKind(lesson.kind),
                   },
                   color: icon,
@@ -191,6 +200,35 @@ class PathNode extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Two slanted white streaks across a completed circle's face: a wide one
+/// and a thin one beside it, leaning right, clipped to the oval.
+class _ShinePainter extends CustomPainter {
+  const _ShinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final face = Offset.zero & size;
+    canvas.save();
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(
+        face,
+        Radius.elliptical(size.width / 2, size.height / 2),
+      ),
+    );
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.rotate(0.6); // about 35 degrees, leaning right
+    final paint = Paint()..color = Colors.white.withValues(alpha: 0.3);
+    final w = size.width, h = size.height * 2;
+    // wide streak, then a thin one to its right
+    canvas.drawRect(Rect.fromLTWH(-0.30 * w, -h / 2, 0.15 * w, h), paint);
+    canvas.drawRect(Rect.fromLTWH(-0.08 * w, -h / 2, 0.06 * w, h), paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ShinePainter oldDelegate) => false;
 }
 
 /// Drawn, shaded treasure chest. Locked chests are black-and-white; a chest

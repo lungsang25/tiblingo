@@ -153,8 +153,8 @@ SECTION_2 = {
 #                 english (its meaning), bank (word keys shown as tiles,
 #                 in display order)
 #   translate_tap sentence (word keys in order; shown as Tibetan, each word
-#                 tappable for hints), hints ({word key: [meanings shown on
-#                 tap]}), answer (English words in order), bank (English
+#                 tappable for its meaning), hints ({word key: its one meaning
+#                 in this sentence, shown on tap}), answer (English words in order), bank (English
 #                 tiles shown, in display order), new_word (optional),
 #                 tap_hint (optional word key from the sentence; spotlighted
 #                 with "Tap on a word to see its meaning!" when the page opens)
@@ -165,7 +165,8 @@ SECTION_2 = {
 #                 column, in display order), tibetan (the same keys, shown as
 #                 Tibetan in the right column, in display order). Tap the
 #                 matching pairs; the page ends by itself when all are matched.
-#   translate_to_bo  english ([(English word, [word keys shown as its hints])]),
+#   translate_to_bo  english ([(English word, word key of its one Tibetan
+#                 meaning, shown on tap)]),
 #                 answer (word keys in order), bank (word keys shown as Tibetan
 #                 tiles, in display order), hard (optional HARD EXERCISE tag),
 #                 speaker (optional character key), pose (optional pose name)
@@ -215,14 +216,14 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_tap",
             "sentence": ["ku_shu", "gcig"],
-            "hints": {"ku_shu": ["apple", "an apple", "the apple"], "gcig": ["an", "a", "one"]},
+            "hints": {"ku_shu": "apple", "gcig": "an"},
             "answer": ["An", "apple"],
             "bank": ["Tashi", "An", "apple"],
         },
         {
             "type": "translate_tap",
             "sentence": ["dpe_deb", "de"],
-            "hints": {"dpe_deb": ["book", "a book", "the book"], "de": ["that", "it", "those"]},
+            "hints": {"dpe_deb": "book", "de": "that"},
             "answer": ["That", "book"],
             "bank": ["Tashi", "That", "book"],
         },
@@ -237,7 +238,7 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_tap",
             "sentence": ["bu", "di"],
-            "hints": {"bu": ["boy", "a boy", "the boy"], "di": ["this", "she", "her"]},
+            "hints": {"bu": "boy", "di": "this"},
             "answer": ["This", "boy"],
             "bank": ["Tashi", "This", "boy"],
         },
@@ -255,7 +256,7 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_tap",
             "sentence": ["bu_mo", "de"],
-            "hints": {"bu_mo": ["girl", "a girl", "the girl"], "de": ["that", "it", "those"]},
+            "hints": {"bu_mo": "girl", "de": "that"},
             "answer": ["That", "girl"],
             "bank": ["Tashi", "That", "girl"],
             "fix_mistakes_after": True,
@@ -275,14 +276,14 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_tap",
             "sentence": ["dpe_deb"],
-            "hints": {"dpe_deb": ["book", "a book", "the book"]},
+            "hints": {"dpe_deb": "book"},
             "answer": ["book"],
             "bank": ["apple", "book", "girl"],
         },
         {
             "type": "translate_tap",
             "sentence": ["ku_shu"],
-            "hints": {"ku_shu": ["apple", "an apple", "the apple"]},
+            "hints": {"ku_shu": "apple"},
             "answer": ["apple"],
             "bank": ["boy", "book", "apple"],
         },
@@ -290,9 +291,9 @@ LESSON_SCRIPTS = {
             "type": "translate_tap",
             "sentence": ["dpe_deb", "dang", "ku_shu"],
             "hints": {
-                "dpe_deb": ["book", "a book", "the book"],
-                "dang": ["and", "with"],
-                "ku_shu": ["apple", "an apple", "the apple"],
+                "dpe_deb": "book",
+                "dang": "and",
+                "ku_shu": "apple",
             },
             "answer": ["Book", "and", "apple"],
             "bank": ["and", "apple", "Book", "boy"],
@@ -309,11 +310,11 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_to_bo",
             "english": [
-                ("A", ["gcig"]),
-                ("boy", ["bu"]),
-                ("and", ["dang"]),
-                ("a", ["gcig"]),
-                ("girl", ["bu_mo"]),
+                ("A", "gcig"),
+                ("boy", "bu"),
+                ("and", "dang"),
+                ("a", "gcig"),
+                ("girl", "bu_mo"),
             ],
             "answer": ["bu", "gcig", "dang", "bu_mo", "gcig"],
             "bank": ["bu", "gcig", "gcig", "dang", "bu_mo", "gnyis"],
@@ -322,11 +323,11 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_to_bo",
             "english": [
-                ("A", ["gcig"]),
-                ("book", ["dpe_deb"]),
-                ("and", ["dang"]),
-                ("an", ["gcig"]),
-                ("apple", ["ku_shu"]),
+                ("A", "gcig"),
+                ("book", "dpe_deb"),
+                ("and", "dang"),
+                ("an", "gcig"),
+                ("apple", "ku_shu"),
             ],
             "answer": ["dpe_deb", "gcig", "dang", "ku_shu", "gcig"],
             "bank": ["gcig", "gcig", "dang", "dpe_deb", "de", "ku_shu"],
@@ -335,11 +336,11 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_to_bo",
             "english": [
-                ("That", ["de"]),
-                ("boy", ["bu"]),
-                ("and", ["dang"]),
-                ("this", ["di"]),
-                ("girl", ["bu_mo"]),
+                ("That", "de"),
+                ("boy", "bu"),
+                ("and", "dang"),
+                ("this", "di"),
+                ("girl", "bu_mo"),
             ],
             "answer": ["bu", "de", "dang", "bu_mo", "di"],
             "bank": ["bu", "dang", "bu_mo", "gnam_gru", "di", "de"],
@@ -370,7 +371,7 @@ LESSON_SCRIPTS = {
         {
             "type": "translate_tap",
             "sentence": ["ku_shu", "gcig"],
-            "hints": {"ku_shu": ["apple", "an apple", "the apple"], "gcig": ["an", "a", "one"]},
+            "hints": {"ku_shu": "apple", "gcig": "an"},
             "answer": ["An", "apple"],
             "bank": ["book", "An", "apple"],
         },
@@ -393,14 +394,14 @@ LESSON_SCRIPTS = {
         },
         {
             "type": "translate_to_bo",
-            "english": [("That", ["de"]), ("girl", ["bu_mo"])],
+            "english": [("That", "de"), ("girl", "bu_mo")],
             "answer": ["bu_mo", "de"],
             "bank": ["bu", "de", "bu_mo", "di"],
         },
         # and
         {
             "type": "translate_to_bo",
-            "english": [("Boy", ["bu"]), ("and", ["dang"]), ("girl", ["bu_mo"])],
+            "english": [("Boy", "bu"), ("and", "dang"), ("girl", "bu_mo")],
             "answer": ["bu", "dang", "bu_mo"],
             "bank": ["bu_mo", "dang", "ku_shu", "bu"],
         },

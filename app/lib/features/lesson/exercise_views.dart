@@ -52,8 +52,13 @@ class ExerciseView extends StatelessWidget {
   static const selfChecking = {'match'};
 
   @override
-  Widget build(BuildContext context) =>
-      _PreviousMistake(show: previousMistake, child: _view());
+  Widget build(BuildContext context) => _PreviousMistake(
+    show: previousMistake,
+    child: LayoutBuilder(
+      builder: (context, c) =>
+          _Room(room: _Room.forHeight(c.maxHeight), child: _view()),
+    ),
+  );
 
   Widget _view() {
     return switch (exercise.type) {
@@ -105,6 +110,32 @@ class ExerciseView extends StatelessWidget {
       _ => Center(child: Text('Unsupported exercise: ${exercise.type}')),
     };
   }
+}
+
+/// How much height the exercise has, from 0 (a small phone) to 1 (roomy).
+/// Pages shrink their character and big gaps by it ([fit]) so they fit the
+/// screen without scrolling; on roomy screens they are full size.
+class _Room extends InheritedWidget {
+  const _Room({required this.room, required super.child});
+
+  final double room;
+
+  /// Full sizes from [roomy] up, smallest at [tight] and below.
+  static const tight = 450.0, roomy = 700.0;
+
+  static double forHeight(double height) => height.isFinite
+      ? ((height - tight) / (roomy - tight)).clamp(0.0, 1.0)
+      : 1.0;
+
+  /// [full] on a roomy page, down to [small] on the tightest.
+  static double fit(BuildContext context, double small, double full) {
+    final room =
+        context.dependOnInheritedWidgetOfExactType<_Room>()?.room ?? 1.0;
+    return small + (full - small) * room;
+  }
+
+  @override
+  bool updateShouldNotify(_Room old) => old.room != room;
 }
 
 /// Tells the exercise's [_Title] to show the "PREVIOUS MISTAKE" label.
@@ -438,122 +469,148 @@ class _SelectImageState extends State<_SelectImage> with _PlaysAudio {
     final options = (p['options'] as List).cast<Map>();
     final isNew = p['new_word'] == true;
     final wordColor = isNew ? AppColors.purple : AppColors.ink;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (isNew && !_PreviousMistake.of(context))
-          const _ExerciseBadge.newWord(),
-        _Title(widget.exercise.prompt),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            _SpeakerButton(key: const Key('play-audio'), onTap: _play),
-            const SizedBox(width: 16),
-            Flexible(
-              child: TapRegion(
-                groupId: _hintGroup,
-                onTapOutside: (_) => _hint.hide(),
-                child: CompositedTransformTarget(
-                  link: _hintLink,
-                  child: OverlayPortal(
-                    controller: _hint,
-                    // Floats over the pictures instead of pushing them down.
-                    overlayChildBuilder: (_) => Positioned(
-                      left: 0,
-                      top: 0,
-                      child: CompositedTransformFollower(
-                        link: _hintLink,
-                        targetAnchor: Alignment.bottomLeft,
-                        offset: const Offset(-6, 2),
-                        child: TapRegion(
-                          groupId: _hintGroup,
-                          child: _HintBubble(
-                            key: const Key('hint-translation'),
-                            text: p['english'] as String,
+    // No page scroll: the pictures share whatever height is left below the
+    // word (see _fitGrid).
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isNew && !_PreviousMistake.of(context))
+            const _ExerciseBadge.newWord(),
+          _Title(widget.exercise.prompt),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _SpeakerButton(key: const Key('play-audio'), onTap: _play),
+              const SizedBox(width: 16),
+              Flexible(
+                child: TapRegion(
+                  groupId: _hintGroup,
+                  onTapOutside: (_) => _hint.hide(),
+                  child: CompositedTransformTarget(
+                    link: _hintLink,
+                    child: OverlayPortal(
+                      controller: _hint,
+                      // Floats over the pictures instead of pushing them down.
+                      overlayChildBuilder: (_) => Positioned(
+                        left: 0,
+                        top: 0,
+                        child: CompositedTransformFollower(
+                          link: _hintLink,
+                          targetAnchor: Alignment.bottomLeft,
+                          offset: const Offset(-6, 2),
+                          child: TapRegion(
+                            groupId: _hintGroup,
+                            child: _HintBubble(
+                              key: const Key('hint-translation'),
+                              text: p['english'] as String,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    child: GestureDetector(
-                      key: const Key('hint-word'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _hint.toggle,
-                      child: _DottedUnderline(
-                        color: isNew ? AppColors.purple : AppColors.faint,
-                        child: Text(
-                          p['tibetan'] as String,
-                          style: tibetanStyle(
-                            size: 32,
-                            color: wordColor,
-                          ).copyWith(height: 1.35),
+                      child: GestureDetector(
+                        key: const Key('hint-word'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _hint.toggle,
+                        child: _DottedUnderline(
+                          color: isNew ? AppColors.purple : AppColors.faint,
+                          child: Text(
+                            p['tibetan'] as String,
+                            style: tibetanStyle(
+                              size: 32,
+                              color: wordColor,
+                            ).copyWith(height: 1.35),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 0.8,
-          children: [
-            for (final o in options)
-              OptionTile(
-                key: Key('option-${o['label']}'),
-                selected: _selected == o['label'],
-                correct: widget.correct,
-                padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
-                onTap: widget.locked
-                    ? null
-                    : () {
-                        // Say the picture's word (silent until it's recorded).
-                        if (o['word'] != null) {
-                          playAsset(Media.wordAudio(o['word'] as String));
-                        }
-                        setState(() => _selected = o['label'] as String);
-                        widget.onChanged(_selected);
-                      },
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Image.asset(
-                          Media.image(o['image'] as String),
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.image_outlined,
-                            size: 64,
-                            color: AppColors.faint,
+            ],
+          ),
+          const SizedBox(height: 28),
+          Expanded(
+            child: _fitGrid(
+              children: [
+                for (final o in options)
+                  OptionTile(
+                    key: Key('option-${o['label']}'),
+                    selected: _selected == o['label'],
+                    correct: widget.correct,
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                    onTap: widget.locked
+                        ? null
+                        : () {
+                            // Say the picture's word (silent until it's recorded).
+                            if (o['word'] != null) {
+                              playAsset(Media.wordAudio(o['word'] as String));
+                            }
+                            setState(() => _selected = o['label'] as String);
+                            widget.onChanged(_selected);
+                          },
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Image.asset(
+                              Media.image(o['image'] as String),
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.image_outlined,
+                                size: 64,
+                                color: AppColors.faint,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      o['label'] as String,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        color: OptionTile.inkFor(
-                          selected: _selected == o['label'],
-                          correct: widget.correct,
+                        const SizedBox(height: 14),
+                        Text(
+                          o['label'] as String,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                            color: OptionTile.inkFor(
+                              selected: _selected == o['label'],
+                              correct: widget.correct,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Two columns of picture tiles sized to fit [Expanded] space: as tall as
+  /// 0.8 of their width when there is room, shorter when there isn't. Only
+  /// a very short screen (tiles under minTile) scrolls, inside the grid.
+  static Widget _fitGrid({required List<Widget> children}) {
+    const gap = 16.0, bottom = 16.0, minTile = 120.0;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final rows = (children.length / 2).ceil();
+        final width = (c.maxWidth - gap) / 2;
+        final fit = (c.maxHeight - bottom - gap * (rows - 1)) / rows;
+        final height = min(width / 0.8, fit);
+        final fits = height >= minTile;
+        return GridView.count(
+          crossAxisCount: 2,
+          padding: const EdgeInsets.only(bottom: bottom),
+          physics: fits ? const NeverScrollableScrollPhysics() : null,
+          mainAxisSpacing: gap,
+          crossAxisSpacing: gap,
+          childAspectRatio: width / (fits ? height : minTile),
+          children: children,
+        );
+      },
     );
   }
 }
@@ -609,7 +666,11 @@ class _SelectTranslationState extends State<_SelectTranslation>
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CharacterImage(characterKey: speaker, pose: Pose.talk, size: 150),
+            CharacterImage(
+              characterKey: speaker,
+              pose: Pose.talk,
+              size: _Room.fit(context, 96, 150),
+            ),
             const SizedBox(width: 4),
             Flexible(
               child: Padding(
@@ -629,7 +690,7 @@ class _SelectTranslationState extends State<_SelectTranslation>
             ),
           ],
         ),
-        const SizedBox(height: 40),
+        SizedBox(height: _Room.fit(context, 16, 40)),
         for (final o in _options)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -1168,15 +1229,19 @@ class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
       padding: const EdgeInsets.all(16),
       children: [
         _Title(widget.exercise.prompt),
-        const SizedBox(height: 12),
+        SizedBox(height: _Room.fit(context, 0, 12)),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            CharacterImage(characterKey: speaker, pose: Pose.talk, size: 170),
+            CharacterImage(
+              characterKey: speaker,
+              pose: Pose.talk,
+              size: _Room.fit(context, 90, 170),
+            ),
             const SizedBox(width: 4),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 20),
+                padding: EdgeInsets.only(bottom: _Room.fit(context, 0, 20)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -1198,9 +1263,13 @@ class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: _Room.fit(context, 0, 6)),
                     TextButton(
                       key: const Key('play-slow'),
+                      style: TextButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: Size(64, _Room.fit(context, 36, 48)),
+                      ),
                       onPressed: () => _playSentence(rate: 0.6),
                       child: const Text(
                         'SLOW',
@@ -1234,7 +1303,7 @@ class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
               ),
           ],
         ),
-        const SizedBox(height: 48),
+        SizedBox(height: _Room.fit(context, 8, 48)),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,
@@ -1469,7 +1538,7 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
             CharacterImage(
               characterKey: p['speaker'] as String? ?? widget.characterKey,
               pose: Pose.values.asNameMap()[p['pose']] ?? Pose.talk,
-              size: 150,
+              size: _Room.fit(context, 90, 150),
             ),
             const SizedBox(width: 4),
             Expanded(
@@ -1577,7 +1646,7 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
               ),
           ],
         ),
-        const SizedBox(height: 48),
+        SizedBox(height: _Room.fit(context, 8, 48)),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,

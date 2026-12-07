@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,6 +39,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int? _scrolledToLesson;
   List<double> _unitStarts = const [];
 
+  /// A haptic tick when scrolling moves the sticky header to another unit,
+  /// like Duolingo's path. Selection feedback, which Apple's guidelines give
+  /// for moving through discrete steps: a crisp tick on iOS
+  /// (UISelectionFeedbackGenerator), a light clock tick on Android. Not during
+  /// the app's own scroll to the current lesson, and at most once per
+  /// [_cueGap] so hovering on a boundary doesn't stutter. No sound.
+  bool _autoScrolling = false;
+  Duration? _lastCue; // frame time of the last cue
+  static const _cueGap = Duration(milliseconds: 600);
+
   @override
   void initState() {
     super.initState();
@@ -56,7 +68,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     for (var i = 0; i < _unitStarts.length; i++) {
       if (_unitStarts[i] - _headerSpace <= y) idx = i;
     }
+    if (idx == _visibleUnit.value) return;
     _visibleUnit.value = idx;
+    // Time of the latest frame: readable mid-gesture, and fake in tests.
+    final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final last = _lastCue;
+    if (_autoScrolling || (last != null && now - last < _cueGap)) return;
+    _lastCue = now;
+    HapticFeedback.selectionClick();
   }
 
   List<(CourseSection, CourseUnit)> _pathUnits(Course course) => [
@@ -83,11 +102,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             0.0,
             _scroll.position.maxScrollExtent,
           );
-          _scroll.animateTo(
-            target,
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOutCubic,
-          );
+          _autoScrolling = true;
+          _scroll
+              .animateTo(
+                target,
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOutCubic,
+              )
+              .whenComplete(() => _autoScrolling = false);
         });
         return;
       }

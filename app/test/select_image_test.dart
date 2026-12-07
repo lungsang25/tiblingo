@@ -71,4 +71,38 @@ void main() {
     expect(answer, 'Book');
     expect(answer, expectedAnswer(_exercise));
   });
+
+  testWidgets('select_image: the pictures fit the page, nothing scrolls', (
+    tester,
+  ) async {
+    // Phone-sized and laptop-browser-sized spaces for the exercise.
+    for (final size in const [Size(390, 640), Size(520, 700), Size(760, 900)]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ExerciseView(
+              key: ValueKey(size),
+              exercise: _exercise,
+              characterKey: 'mascot',
+              locked: false,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (final s in tester.stateList<ScrollableState>(
+        find.byType(Scrollable),
+      )) {
+        expect(s.position.maxScrollExtent, 0, reason: 'scrolls at $size');
+      }
+      final last = tester.getBottomLeft(find.byKey(const Key('option-Man')));
+      expect(last.dy, lessThanOrEqualTo(size.height - 16), reason: '$size');
+      // Tiles keep their shape when there's room (0.8 of their width).
+      final tile = tester.getSize(find.byKey(const Key('option-Book')));
+      expect(tile.height, lessThanOrEqualTo(tile.width / 0.8 + 0.5));
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
 }
