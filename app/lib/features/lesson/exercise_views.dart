@@ -159,7 +159,7 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: EdgeInsets.only(bottom: _Room.fit(context, 6, 16)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -903,7 +903,7 @@ class _ExerciseBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+    padding: EdgeInsets.only(bottom: _Room.fit(context, 4, 10)),
     child: Row(
       key: rowKey,
       children: [
@@ -1094,6 +1094,7 @@ class _TranslateState extends State<_Translate> {
         ),
         const SizedBox(height: 12),
         _AnswerLines(
+          rows: 3,
           children: [
             for (final i in _picked)
               _TokenChip(
@@ -1171,7 +1172,10 @@ mixin _PlaysAudio<T extends StatefulWidget> on State<T> {
 ///
 /// Payload: `speaker` (optional character key; defaults to the unit's host),
 /// `audio` (sentence key), `english`, `tokens` [{text, word}], `answer`
-/// (token texts in order).
+/// (token texts in order). Optional: `new_word` (NEW WORD tag),
+/// `tap_hint_token` (a tile spotlighted with "Tap on a word to see its
+/// meaning!" when the page opens; tapping it there plays the word and shows
+/// `tap_hint_meaning` under it without placing the tile).
 class _ListenTap extends StatefulWidget {
   const _ListenTap({
     required this.exercise,
@@ -1192,7 +1196,66 @@ class _ListenTap extends StatefulWidget {
 class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
   final List<int> _picked = []; // indices into tokens, in answer order
 
+  /// "Tap on a word" spotlight on one tile, shown once when the page opens,
+  /// then that tile's meaning under it.
+  final _tapHint = OverlayPortalController();
+  final _meaning = OverlayPortalController();
+  final _tapHintKey = GlobalKey();
+  final _tapHintLink = LayerLink();
+  bool _tapHintChecked = false;
+
   List<Map> get _tokens => (widget.exercise.payload['tokens'] as List).cast();
+  int? get _tapHintToken => widget.exercise.payload['tap_hint_token'] as int?;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tapHintChecked) return;
+    _tapHintChecked = true;
+    // A re-asked page has already taught this.
+    if (_tapHintToken == null || _PreviousMistake.of(context)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _tapHint.show();
+    });
+  }
+
+  Widget _tapHintOverlay(BuildContext context) => _TapHintSpotlight(
+    target: _tapHintKey,
+    link: _tapHintLink,
+    onDismiss: _tapHint.hide,
+    onTapTarget: () {
+      _tapHint.hide();
+      _playWord(_tapHintToken!);
+      _meaning.show();
+    },
+  );
+
+  Widget _meaningOverlay(BuildContext context) => Positioned(
+    left: 0,
+    top: 0,
+    child: CompositedTransformFollower(
+      link: _tapHintLink,
+      targetAnchor: Alignment.bottomCenter,
+      followerAnchor: Alignment.topCenter,
+      offset: const Offset(0, 4),
+      child: TapRegion(
+        onTapOutside: (_) => _meaning.hide(),
+        child: _HintList(
+          key: const Key('hint-list'),
+          items: [widget.exercise.payload['tap_hint_meaning'] as String? ?? ''],
+        ),
+      ),
+    ),
+  );
+
+  /// Tile [i]'s chip; the spotlighted tile is also the hints' anchor.
+  Widget _tile(int i, Widget chip) => i == _tapHintToken
+      ? CompositedTransformTarget(
+          key: _tapHintKey,
+          link: _tapHintLink,
+          child: chip,
+        )
+      : chip;
 
   @override
   void initState() {
@@ -1222,12 +1285,25 @@ class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OverlayPortal(
+    controller: _tapHint,
+    overlayChildBuilder: _tapHintOverlay,
+    child: OverlayPortal(
+      controller: _meaning,
+      overlayChildBuilder: _meaningOverlay,
+      child: _page(),
+    ),
+  );
+
+  Widget _page() {
     final speaker =
         widget.exercise.payload['speaker'] as String? ?? widget.characterKey;
+    final firstTime = !_PreviousMistake.of(context);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (widget.exercise.payload['new_word'] == true && firstTime)
+          const _ExerciseBadge.newWord(),
         _Title(widget.exercise.prompt),
         SizedBox(height: _Room.fit(context, 0, 12)),
         Row(
@@ -1310,24 +1386,28 @@ class _ListenTapState extends State<_ListenTap> with _PlaysAudio {
           runSpacing: 10,
           children: [
             for (final (i, t) in _tokens.indexed)
-              _picked.contains(i)
-                  ? _TokenChip(
-                      text: t['text'] as String,
-                      tibetan: true,
-                      ghost: true,
-                    )
-                  : _TokenChip(
-                      key: Key('token-$i'),
-                      text: t['text'] as String,
-                      tibetan: true,
-                      onTap: widget.locked
-                          ? null
-                          : () {
-                              _playWord(i);
-                              setState(() => _picked.add(i));
-                              _emit();
-                            },
-                    ),
+              _tile(
+                i,
+                _picked.contains(i)
+                    ? _TokenChip(
+                        text: t['text'] as String,
+                        tibetan: true,
+                        ghost: true,
+                      )
+                    : _TokenChip(
+                        key: Key('token-$i'),
+                        text: t['text'] as String,
+                        tibetan: true,
+                        onTap: widget.locked
+                            ? null
+                            : () {
+                                _meaning.hide();
+                                _playWord(i);
+                                setState(() => _picked.add(i));
+                                _emit();
+                              },
+                      ),
+              ),
           ],
         ),
       ],
@@ -1434,81 +1514,15 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
     });
   }
 
-  Widget _tapHintOverlay(BuildContext context) {
-    final box =
-        _tapHintWordKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return const SizedBox.shrink();
-    final i = _tapHintWord!;
-    final radius = box.size.longestSide / 2 + 8;
-
-    // Keep the tip on screen; its arrow still points at the word.
-    const margin = 12.0;
-    final screen = MediaQuery.sizeOf(context).width;
-    final width = min(230.0, screen - 2 * margin);
-    final wordX = box.localToGlobal(box.size.center(Offset.zero)).dx;
-    final shift =
-        wordX.clamp(margin + width / 2, screen - margin - width / 2) - wordX;
-
-    return Positioned.fill(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              key: const Key('tap-hint-scrim'),
-              behavior: HitTestBehavior.opaque,
-              onTap: _tapHint.hide,
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            child: IgnorePointer(
-              child: CompositedTransformFollower(
-                link: _links[i],
-                targetAnchor: Alignment.center,
-                followerAnchor: Alignment.center,
-                child: CustomPaint(
-                  size: Size.zero,
-                  painter: _SpotlightPainter(radius),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            child: CompositedTransformFollower(
-              link: _links[i],
-              targetAnchor: Alignment.center,
-              followerAnchor: Alignment.center,
-              child: GestureDetector(
-                key: const Key('tap-hint-word'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _tapHint.hide();
-                  _tapWord(i);
-                },
-                child: SizedBox.square(dimension: radius * 2),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            child: CompositedTransformFollower(
-              link: _links[i],
-              targetAnchor: Alignment.center,
-              followerAnchor: Alignment.topCenter,
-              offset: Offset(shift, radius + 6),
-              child: IgnorePointer(
-                child: _TapHintTip(width: width, arrowShift: -shift),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _tapHintOverlay(BuildContext context) => _TapHintSpotlight(
+    target: _tapHintWordKey,
+    link: _links[_tapHintWord!],
+    onDismiss: _tapHint.hide,
+    onTapTarget: () {
+      _tapHint.hide();
+      _tapWord(_tapHintWord!);
+    },
+  );
 
   void _emit() => widget.onChanged(
     _picked.isEmpty ? null : _picked.map((i) => _tokens[i]).join('|'),
@@ -1524,8 +1538,9 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
   Widget _page() {
     final p = widget.exercise.payload;
     final firstTime = !_PreviousMistake.of(context);
+    final edge = _Room.fit(context, 2, 16);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, edge, 16, edge),
       children: [
         if (p['new_word'] == true && firstTime) const _ExerciseBadge.newWord(),
         if (p['hard'] == true && firstTime) const _ExerciseBadge.hard(),
@@ -1538,12 +1553,14 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
             CharacterImage(
               characterKey: p['speaker'] as String? ?? widget.characterKey,
               pose: Pose.values.asNameMap()[p['pose']] ?? Pose.talk,
-              size: _Room.fit(context, 90, 150),
+              size: _Room.fit(context, 64, 150),
             ),
             const SizedBox(width: 4),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(bottom: _toTibetan ? 0 : 20),
+                padding: EdgeInsets.only(
+                  bottom: _toTibetan ? 0 : _Room.fit(context, 4, 20),
+                ),
                 child: TapRegion(
                   groupId: _hintGroup,
                   onTapOutside: (_) => _hint.hide(),
@@ -1568,7 +1585,7 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
                         ),
                       ),
                     ),
-                    child: SpeechBubble(
+                    child: DialogueBubble(
                       child: Row(
                         children: [
                           if (_audio != null) ...[
@@ -1631,6 +1648,7 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
           ],
         ),
         _AnswerLines(
+          rows: 3,
           children: [
             for (final i in _picked)
               _TokenChip(
@@ -1646,7 +1664,7 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
               ),
           ],
         ),
-        SizedBox(height: _Room.fit(context, 8, 48)),
+        SizedBox(height: _Room.fit(context, 4, 48)),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,
@@ -1670,6 +1688,96 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The "Tap on a word to see its meaning!" overlay: dims the screen except a
+/// circle around [target] (a widget inside a CompositedTransformTarget with
+/// [link]) and shows the tip below it. Tapping the circle calls [onTapTarget];
+/// tapping anywhere else calls [onDismiss].
+class _TapHintSpotlight extends StatelessWidget {
+  const _TapHintSpotlight({
+    required this.target,
+    required this.link,
+    required this.onDismiss,
+    required this.onTapTarget,
+  });
+
+  final GlobalKey target;
+  final LayerLink link;
+  final VoidCallback onDismiss;
+  final VoidCallback onTapTarget;
+
+  @override
+  Widget build(BuildContext context) {
+    final box = target.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return const SizedBox.shrink();
+    final radius = box.size.longestSide / 2 + 8;
+
+    // Keep the tip on screen; its arrow still points at the word.
+    const margin = 12.0;
+    final screen = MediaQuery.sizeOf(context).width;
+    final width = min(230.0, screen - 2 * margin);
+    final wordX = box.localToGlobal(box.size.center(Offset.zero)).dx;
+    final shift =
+        wordX.clamp(margin + width / 2, screen - margin - width / 2) - wordX;
+
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              key: const Key('tap-hint-scrim'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onDismiss,
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: IgnorePointer(
+              child: CompositedTransformFollower(
+                link: link,
+                targetAnchor: Alignment.center,
+                followerAnchor: Alignment.center,
+                child: CustomPaint(
+                  size: Size.zero,
+                  painter: _SpotlightPainter(radius),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: CompositedTransformFollower(
+              link: link,
+              targetAnchor: Alignment.center,
+              followerAnchor: Alignment.center,
+              child: GestureDetector(
+                key: const Key('tap-hint-word'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onTapTarget,
+                child: SizedBox.square(dimension: radius * 2),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            child: CompositedTransformFollower(
+              link: link,
+              targetAnchor: Alignment.center,
+              followerAnchor: Alignment.topCenter,
+              offset: Offset(shift, radius + 6),
+              child: IgnorePointer(
+                child: _TapHintTip(width: width, arrowShift: -shift),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1848,39 +1956,43 @@ class _Waveform extends StatelessWidget {
 
 /// Ruled answer area (like lined paper) that tiles snap onto, row by row.
 class _AnswerLines extends StatelessWidget {
-  const _AnswerLines({required this.children});
+  const _AnswerLines({required this.children, this.rows = 2});
 
   final List<Widget> children;
+  final int rows; // ruled rows shown even when empty
 
   static const _slot = 60.0; // tile height
-  static const _gap = 12.0; // space between rows; a line runs through it
-  static const _row = _slot + _gap;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    key: const Key('answer-lines'),
-    painter: const _RuledLinesPainter(_row),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 2 * _row),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: _gap / 2),
-        child: SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: _gap,
-            children: [
-              for (final c in children)
-                SizedBox(
-                  height: _slot,
-                  child: Center(widthFactor: 1, child: c),
-                ),
-            ],
+  Widget build(BuildContext context) {
+    // Space between rows, a line running through it; tighter on small screens.
+    final gap = _Room.fit(context, 6, 12);
+    final row = _slot + gap;
+    return CustomPaint(
+      key: const Key('answer-lines'),
+      painter: _RuledLinesPainter(row),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: rows * row),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: gap / 2),
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: gap,
+              children: [
+                for (final c in children)
+                  SizedBox(
+                    height: _slot,
+                    child: Center(widthFactor: 1, child: c),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _RuledLinesPainter extends CustomPainter {

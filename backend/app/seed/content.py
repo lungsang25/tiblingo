@@ -151,7 +151,10 @@ SECTION_2 = {
 #   listen_tap    sentence (word keys in order), speaker (optional character
 #                 key; defaults to the unit's host),
 #                 english (its meaning), bank (word keys shown as tiles,
-#                 in display order)
+#                 in display order), new_word (optional), tap_hint (optional
+#                 bank word key; its tile is spotlighted with "Tap on a word to
+#                 see its meaning!" and tapping it shows tap_hint_meaning,
+#                 default the word's catalog English)
 #   translate_tap sentence (word keys in order; shown as Tibetan, each word
 #                 tappable for its meaning), hints ({word key: its one meaning
 #                 in this sentence, shown on tap}), answer (English words in order), bank (English
@@ -404,6 +407,33 @@ LESSON_SCRIPTS = {
             "english": [("Boy", "bu"), ("and", "dang"), ("girl", "bu_mo")],
             "answer": ["bu", "dang", "bu_mo"],
             "bank": ["bu_mo", "dang", "ku_shu", "bu"],
+        },
+    ],
+    (0, 1, 1): [  # Unit 1 · node 2 (Lesson 2) · Session 1 of 4
+        {
+            "type": "translate_tap",
+            "sentence": ["bu_mo", "zhig"],
+            "hints": {"bu_mo": "girl", "zhig": "a"},
+            "answer": ["A", "girl"],
+            "bank": ["boy", "apple", "A", "girl", "Dolma"],
+            "new_word": True,
+            "tap_hint": "zhig",
+        },
+        {
+            "type": "listen_tap",
+            "sentence": ["sgrol_ma", "bu_mo", "zhig", "red"],
+            "english": "Dolma is a girl",
+            "bank": ["bu_mo", "red", "bu", "sgrol_ma", "zhig"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("This", "di"),
+                ("is", "red"),
+                ("Tenzin", "bstan_dzin"),
+            ],
+            "answer": ["di", "bstan_dzin", "red"],
+            "bank": ["dang", "sgrol_ma", "di", "red", "bstan_dzin"],
         },
     ],
 }

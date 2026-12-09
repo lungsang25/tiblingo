@@ -77,6 +77,13 @@ def _listen_tap(step: dict) -> tuple[str, str, dict]:
     }
     if "speaker" in step:  # otherwise the app uses the unit's host
         payload["speaker"] = step["speaker"]
+    if step.get("new_word"):
+        payload["new_word"] = True
+    if "tap_hint" in step:  # app spotlights this tile when the page opens
+        key = step["tap_hint"]
+        assert key in step["bank"], "tap_hint must be a bank word"
+        payload["tap_hint_token"] = step["bank"].index(key)
+        payload["tap_hint_meaning"] = step.get("tap_hint_meaning", VOCAB[key].english)
     return "listen_tap", "Tap what you hear", payload
 
 

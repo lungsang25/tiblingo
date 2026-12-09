@@ -5,8 +5,13 @@ play order through every session of every lesson in LESSON_SCRIPTS. Nothing
 stores the numbers, so adding, removing or moving a page renumbers the pages
 after it.
 
-    python -m app.seed.pages        list every page with its number
+    python -m app.seed.pages          list every page with its number
+    python -m app.seed.pages --write  also rewrite LESSON_PAGES.md (the same list,
+                                      for reading in the editor; a test fails
+                                      when it is out of date)
 """
+
+from pathlib import Path
 
 from app.seed.content import LESSON_SCRIPTS, NODE_SESSIONS, SECTION_1, UNIT_NODES
 from app.seed.vocab import VOCAB
@@ -65,7 +70,43 @@ def describe(step: dict) -> str:
     return line + (f"  [{', '.join(tags)}]" if tags else "")
 
 
+LIST_FILE = Path(__file__).resolve().parents[3] / "LESSON_PAGES.md"
+
+
+def markdown() -> str:
+    """The page list as a markdown document, grouped by session."""
+    lines = [
+        "# Lesson pages",
+        "",
+        "Generated from `backend/app/seed/content.py`: do not edit by hand. After changing",
+        "lesson pages, refresh it with `python -m app.seed.pages --write` (from `backend/`).",
+        "Page numbers count 1, 2, 3... in play order across all sessions, so adding,",
+        "removing or moving a page renumbers the pages after it.",
+    ]
+    current = None
+    for n, (unit, node, session), step in numbered_pages():
+        if (unit, node, session) != current:
+            current = (unit, node, session)
+            total = NODE_SESSIONS.get(UNIT_NODES[node][0], 1)
+            lines += [
+                "",
+                f"## Unit {unit + 1} ({SECTION_1['units'][unit]['title']}) · "
+                f"{UNIT_NODES[node][1]} · Session {session} of {total}",
+                "",
+                "| # | Page |",
+                "|---|---|",
+            ]
+        lines.append(f"| {n} | {describe(step).replace('|', '/')} |")
+    lines += ["", "Lessons not listed have no pages yet and show \"Lesson coming up\".", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
+    import sys
+
+    if "--write" in sys.argv[1:]:
+        LIST_FILE.write_text(markdown(), encoding="utf-8")
+        print(f"wrote {LIST_FILE}")
     current = None
     for n, (unit, node, session), step in numbered_pages():
         if (unit, node, session) != current:

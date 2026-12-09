@@ -90,6 +90,15 @@ poetry run python -m app.goto --unit 1 --lesson 2 --session 3   # Unit 1, Lesson
 - Set `"DEV_OPEN_LESSON": true` in `app/dev.json` and the app opens that lesson straight after startup. With `false` it stops on Home.
 - After running it with the app already open, press `R` in the `flutter run` terminal to restart.
 
+## See which lesson pages exist
+[LESSON_PAGES.md](LESSON_PAGES.md) lists every lesson page with its serial number (#1, #2, ...), grouped by session. Numbers count in play order across all sessions, so adding, removing or moving a page renumbers the pages after it. The file is generated from `backend/app/seed/content.py`: don't edit it by hand. After changing lesson pages, refresh it:
+```bash
+cd backend
+poetry run python -m app.seed.pages --write   # rewrite LESSON_PAGES.md
+poetry run python -m app.seed.pages           # or just print the list
+```
+A test fails if the file is out of date.
+
 ## Reset
 ```bash
 cd backend

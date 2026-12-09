@@ -52,3 +52,11 @@ def test_tapped_words_show_one_meaning():
                     f"{(u_index, node_index, session)} {etype}: {word['text']} "
                     f"shows {word['hints']}; give it the one meaning it has here"
                 )
+
+
+def test_lesson_pages_file_is_current():
+    from app.seed.pages import LIST_FILE, markdown
+
+    assert LIST_FILE.exists() and LIST_FILE.read_text(encoding="utf-8") == markdown(), (
+        "LESSON_PAGES.md is out of date: run `python -m app.seed.pages --write` from backend/"
+    )

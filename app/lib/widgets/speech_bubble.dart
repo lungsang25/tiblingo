@@ -182,3 +182,86 @@ class BigCharacterSays extends StatelessWidget {
     );
   }
 }
+
+/// Comic-style dialogue box: a rounded white box with a dark outline, a
+/// curved tail at its bottom left pointing down at the speaker, and a
+/// halftone (dotted) drop shadow to the bottom right.
+class DialogueBubble extends StatelessWidget {
+  const DialogueBubble({super.key, required this.child});
+
+  final Widget child;
+
+  static const tail = 16.0; // how far the tail hangs below the box
+  static const shadow = 8.0; // shadow offset, right and down
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: const _DialoguePainter(),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16 + shadow, 12 + tail),
+      child: child,
+    ),
+  );
+}
+
+class _DialoguePainter extends CustomPainter {
+  const _DialoguePainter();
+
+  /// The box and its tail, in a box of [size] (shadow and tail excluded).
+  static Path _outline(Size size) {
+    final w = size.width - DialogueBubble.shadow;
+    final h = size.height - DialogueBubble.tail;
+    const t = DialogueBubble.tail;
+    final box = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, w, h),
+          const Radius.circular(14),
+        ),
+      );
+    // Base on the bottom edge near the left corner; tip down and to the left.
+    const x0 = 26.0, x1 = 44.0, tipX = 12.0;
+    final tail = Path()
+      ..moveTo(x0, h - 2)
+      ..quadraticBezierTo(x0 - 2, h + t * 0.6, tipX, h + t)
+      ..quadraticBezierTo(x0 + 10, h + t * 0.7, x1, h - 2)
+      ..close();
+    return Path.combine(PathOperation.union, box, tail);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _outline(size);
+    const s = DialogueBubble.shadow;
+
+    // Dotted shadow, then a thin solid edge right behind the box.
+    final shade = path.shift(const Offset(s, s));
+    canvas.save();
+    canvas.clipPath(shade);
+    final dot = Paint()..color = AppColors.ink.withValues(alpha: 0.55);
+    const step = 3.6;
+    for (var y = 0.0; y < size.height + s; y += step) {
+      final odd = (y / step).round().isOdd;
+      for (var x = odd ? step / 2 : 0.0; x < size.width + s; x += step) {
+        canvas.drawCircle(Offset(x, y), 0.9, dot);
+      }
+    }
+    canvas.restore();
+    canvas.drawPath(
+      path.shift(const Offset(2.5, 2.5)),
+      Paint()..color = AppColors.ink,
+    );
+
+    canvas.drawPath(path, Paint()..color = Colors.white);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DialoguePainter old) => false;
+}

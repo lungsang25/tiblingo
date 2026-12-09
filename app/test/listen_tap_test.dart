@@ -25,6 +25,7 @@ const _exercise = Exercise(
 
 void main() {
   _meaning();
+  newWordTests();
   testWidgets('listen_tap: tiles move up to the lines and back down', (
     tester,
   ) async {
@@ -138,5 +139,81 @@ void main() {
 void _meaning() {
   test('listen_tap meaning is its English translation', () {
     expect(_exercise.meaningText, 'that book');
+  });
+}
+
+const _newWord = Exercise(
+  id: 7,
+  type: 'listen_tap',
+  prompt: 'Tap what you hear',
+  payload: {
+    'audio': 'bu_mo_zhig',
+    'english': 'a girl',
+    'tokens': [
+      {'text': 'བུ་', 'word': 'bu'},
+      {'text': 'བུ་མོ་', 'word': 'bu_mo'},
+      {'text': 'ཞིག་', 'word': 'zhig'},
+    ],
+    'answer': ['བུ་མོ་', 'ཞིག་'],
+    'new_word': true,
+    'tap_hint_token': 2,
+    'tap_hint_meaning': 'a',
+  },
+);
+
+Future<void> _openNewWord(
+  WidgetTester tester, {
+  bool retry = false,
+  AnswerChanged? onChanged,
+}) async {
+  tester.view.physicalSize = const Size(390, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: ExerciseView(
+          exercise: _newWord,
+          characterKey: 'host1',
+          locked: false,
+          previousMistake: retry,
+          onChanged: onChanged ?? (_) {},
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void newWordTests() {
+  testWidgets('new word tile: spotlight shows its meaning, not placed', (
+    tester,
+  ) async {
+    String? answer;
+    await _openNewWord(tester, onChanged: (a) => answer = a);
+    expect(find.byKey(const Key('new-word-badge')), findsOneWidget);
+    expect(find.byKey(const Key('tap-hint-word')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tap-hint-word')));
+    await tester.pump();
+    expect(find.byKey(const Key('tap-hint-word')), findsNothing);
+    expect(find.byKey(const Key('hint-list')), findsOneWidget);
+    expect(find.text('a'), findsOneWidget);
+    expect(answer, isNull);
+    expect(find.byKey(const Key('token-2')), findsOneWidget);
+
+    // Building the answer works as usual and closes the meaning.
+    await tester.tap(find.byKey(const Key('token-1')));
+    await tester.pump();
+    expect(find.byKey(const Key('hint-list')), findsNothing);
+    await tester.tap(find.byKey(const Key('token-2')));
+    await tester.pump();
+    expect(answer, expectedAnswer(_newWord));
+  });
+
+  testWidgets('new word spotlight not shown when re-asked', (tester) async {
+    await _openNewWord(tester, retry: true);
+    expect(find.byKey(const Key('tap-hint-word')), findsNothing);
+    expect(find.byKey(const Key('new-word-badge')), findsNothing);
   });
 }

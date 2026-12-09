@@ -46,6 +46,10 @@ _WORDS = [
     Word("དང", "dang", "and"),
     Word("གཉིས", "gnyis", "two"),
     Word("གནམ་གྲུ", "gnam gru", "airplane"),
+    Word("སྒྲོལ་མ", "sgrol ma", "Dolma"),
+    Word("བསྟན་འཛིན", "bstan 'dzin", "Tenzin"),
+    Word("ཞིག", "zhig", "a"),
+    Word("རེད", "red", "is"),
     # Form basic sentences
     Word("ང", "nga", "I"),
     Word("ཁྱེད་རང", "khyed rang", "you"),
