@@ -40,6 +40,38 @@ const _pages = <String, Map<String, dynamic>>{
       'answer': 'བུ་',
     },
   },
+  'fill_blank': {
+    'prompt': 'Fill in the blank',
+    'payload': {
+      'before': 'སྒྲོལ་མ་བུད་མེད་',
+      'after': '',
+      'options': [
+        {'tibetan': 'ཡིན་', 'word': 'yin'},
+        {'tibetan': 'འདུག་', 'word': 'dug'},
+        {'tibetan': 'རེད་', 'word': 'red'},
+      ],
+      'answer': 'རེད་',
+      'sentence': 'སྒྲོལ་མ་བུད་མེད་རེད་',
+    },
+  },
+  'listen_match': {
+    'prompt': 'Tap the matching pairs',
+    'payload': {
+      'english': [
+        {'text': 'woman', 'word': 'bud_med'},
+        {'text': 'book', 'word': 'dpe_deb'},
+        {'text': 'girl', 'word': 'bu_mo'},
+        {'text': 'boy', 'word': 'bu'},
+      ],
+      'tibetan': [
+        {'text': 'བུད་མེད་', 'word': 'bud_med'},
+        {'text': 'དཔེ་དེབ་', 'word': 'dpe_deb'},
+        {'text': 'བུ་', 'word': 'bu'},
+        {'text': 'བུ་མོ་', 'word': 'bu_mo'},
+      ],
+      'answer': ['bud_med', 'dpe_deb', 'bu_mo', 'bu'],
+    },
+  },
   'match': {
     'prompt': 'Tap the matching pairs',
     'payload': {

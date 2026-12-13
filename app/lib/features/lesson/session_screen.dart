@@ -117,7 +117,7 @@ typedef _Cheer = ({String text, Pose pose});
 const _praises = ['Awesome!', 'Nicely done!', 'Great job!', 'Amazing!'];
 
 /// Exercise types that need the learner to listen.
-const _listeningTypes = {'listen_tap'};
+const _listeningTypes = {'listen_tap', 'listen_match'};
 
 final _rng = Random();
 
@@ -729,7 +729,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                         onSolved: _solved,
                       ),
                     ),
-                    if (!ExerciseView.selfChecking.contains(_current.type))
+                    // Self-checking pages have no Check, but a listening one
+                    // still offers "Can't listen now" (with Check greyed out).
+                    if (!ExerciseView.selfChecking.contains(_current.type) ||
+                        (_listeningTypes.contains(_current.type) &&
+                            (_phase == _Phase.answering ||
+                                _phase == _Phase.skipped)))
                       _BottomPanel(
                         phase: _phase,
                         exercise: _current,

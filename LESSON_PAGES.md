@@ -70,4 +70,20 @@ removing or moving a page renumbers the pages after it.
 | 39 | Translate: Tenzin is a boy -> བསྟན་འཛིན་བུ་ཞིག་རེད་  [HARD 2/3] |
 | 40 | Translate: That is Tenzin and this is Dolma -> དེ་བསྟན་འཛིན་དང་འདི་སྒྲོལ་མ་རེད་  [HARD 3/3] |
 
+## Unit 1 (Form basic sentences) · Lesson 2 · Session 2 of 4
+
+| # | Page |
+|---|---|
+| 41 | Tap what you hear: ང་བུད་མེད་ཞིག་ཡིན་ (I am a woman) |
+| 42 | Translate: That woman and this woman -> བུད་མེད་དེ་དང་བུད་མེད་འདི་ |
+| 43 | Fill in the blank: སྒྲོལ་མ་བུད་མེད་ཞིག་___ -> རེད་ |
+| 44 | Tap what you hear: ང་གཡང་འཛོམ་ཡིན་ (I am Yangzom) |
+| 45 | Tap the matching pairs (audio): བུད་མེད་=woman, དཔེ་དེབ་=book, བུ་=boy, བུ་མོ་=girl |
+| 46 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་ |
+| 47 | Tap what you hear: དེ་བུད་མེད་ཞིག་རེད་ (That is a woman) |
+| 48 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་  [then cheer] |
+| 49 | Translate: She is a woman -> མོ་བུད་མེད་ཞིག་རེད་  [HARD 1/3] |
+| 50 | Translate: This is a woman -> འདི་བུད་མེད་ཞིག་རེད་  [HARD 2/3] |
+| 51 | Translate: This woman and that boy -> བུད་མེད་འདི་དང་བུ་དེ་  [HARD 3/3] |
+
 Lessons not listed have no pages yet and show "Lesson coming up".

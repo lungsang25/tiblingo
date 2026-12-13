@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tiblingo/data/models.dart';
+import 'package:tiblingo/widgets/duo_button.dart';
 
 import 'fakes.dart';
 
@@ -33,7 +34,11 @@ Future<void> _pair(WidgetTester tester, int en, int bo) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
-Future<FakeRepo> _start(WidgetTester tester) async {
+Future<FakeRepo> _start(
+  WidgetTester tester, {
+  String type = 'match',
+  List<Map<String, dynamic>> after = const [],
+}) async {
   final repo = await pumpApp(tester, token: 'saved');
   repo.lessonDetail = LessonDetail.fromJson({
     'id': 1,
@@ -45,10 +50,11 @@ Future<FakeRepo> _start(WidgetTester tester) async {
     'exercises': [
       {
         'id': 41,
-        'type': 'match',
+        'type': type,
         'prompt': 'Tap the matching pairs',
         'payload': _payload,
       },
+      ...after,
     ],
   });
   await settle(tester, 20);
@@ -97,5 +103,64 @@ void main() {
     expect(repo.completed!.correct, 0);
     expect(repo.completed!.total, 1);
     expect(find.text('Lesson complete!'), findsOneWidget);
+  });
+
+  testWidgets('listen_match: audio tiles on the left, English on the right', (
+    tester,
+  ) async {
+    final repo = await _start(tester, type: 'listen_match');
+    expect(find.text('Tap the matching pairs'), findsOneWidget);
+    // Tibetan is heard, not shown.
+    expect(find.text('བུ་'), findsNothing);
+    expect(find.byKey(const Key('audio-label')), findsNWidgets(4));
+    expect(find.text('boy'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      expect(
+        tester.getCenter(_bo(i)).dx,
+        lessThan(tester.getCenter(_en(i)).dx),
+      );
+    }
+    // A listening page: Check stays greyed out, "Can't listen now" offered.
+    final check = tester.widget<DuoButton>(
+      find.byKey(const Key('check')),
+    );
+    expect(check.onPressed, isNull);
+    expect(find.byKey(const Key('cant-listen')), findsOneWidget);
+
+    for (final MapEntry(key: en, value: bo) in _pairs.entries) {
+      await _pair(tester, en, bo);
+    }
+    await settle(tester, 10);
+
+    expect(repo.completed!.correct, 1);
+    expect(find.text('Lesson complete!'), findsOneWidget);
+  });
+
+  testWidgets("listen_match: can't listen now skips it", (tester) async {
+    await _start(
+      tester,
+      type: 'listen_match',
+      after: [
+        {
+          'id': 42,
+          'type': 'select_translation',
+          'prompt': 'Select the correct translation',
+          'payload': {
+            'english': 'boy',
+            'options': [
+              {'tibetan': 'བུ་', 'word': 'bu'},
+              {'tibetan': 'དཔེ་དེབ་', 'word': 'dpe_deb'},
+            ],
+            'answer': 'བུ་',
+          },
+        },
+      ],
+    );
+    await tester.tap(find.byKey(const Key('cant-listen')));
+    await settle(tester, 3);
+    await tester.tap(find.byKey(const Key('continue')));
+    await settle(tester, 3);
+    expect(find.text('Tap the matching pairs'), findsNothing);
+    expect(find.text('Select the correct translation'), findsOneWidget);
   });
 }

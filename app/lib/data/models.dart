@@ -225,7 +225,8 @@ class Exercise {
 
   final int id;
   // select_meaning | select_tibetan | translate | select_image | listen_tap |
-  // translate_tap | translate_to_bo | select_translation
+  // translate_tap | translate_to_bo | select_translation | fill_blank |
+  // match | listen_match
   final String type;
   final String prompt;
   final Json payload;
@@ -239,6 +240,10 @@ class Exercise {
 
   /// Human readable correct answer, shown in the "Correct answer" banner.
   String get solutionText {
+    // A filled-in blank reads best as the whole sentence.
+    if (type == 'fill_blank' && payload['sentence'] != null) {
+      return payload['sentence'] as String;
+    }
     final answer = payload['answer'];
     if (answer is List) {
       return solutionIsTibetan ? answer.join() : answer.join(' ');
@@ -254,6 +259,7 @@ class Exercise {
   bool get solutionIsTibetan =>
       type == 'select_tibetan' ||
       type == 'select_translation' ||
+      type == 'fill_blank' ||
       type == 'listen_tap' ||
       type == 'translate_to_bo' ||
       (type == 'translate' && payload['direction'] == 'en_bo');

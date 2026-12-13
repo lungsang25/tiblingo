@@ -49,11 +49,33 @@ def _select_translation(step: dict) -> tuple[str, str, dict]:
     return "select_translation", "Select the correct translation", payload
 
 
+def _fill_blank(step: dict) -> tuple[str, str, dict]:
+    sentence, blank, choices = step["sentence"], step["blank"], step["choices"]
+    assert sentence.count(blank) == 1, "the blank word must be in the sentence once"
+    assert blank in choices, "the blank word must be one of the choices"
+    i = sentence.index(blank)
+    payload = {
+        "before": _bo_text(sentence[:i]),  # sentence text before the gap
+        "after": _bo_text(sentence[i + 1:]),  # and after it
+        "options": [{"tibetan": VOCAB[k].tibetan + TSHEG, "word": k} for k in choices],
+        "answer": VOCAB[blank].tibetan + TSHEG,
+        "sentence": _bo_text(sentence),  # shown as the correct answer
+    }
+    if "speaker" in step:  # otherwise the app uses the unit's host
+        payload["speaker"] = step["speaker"]
+    return "fill_blank", "Fill in the blank", payload
+
+
+def _bo_text(keys: list[str]) -> str:
+    return "".join(VOCAB[k].tibetan + TSHEG for k in keys)
+
+
 def _match(step: dict) -> tuple[str, str, dict]:
     english, tibetan = step["english"], step["tibetan"]
     assert sorted(english) == sorted(tibetan), "both columns need the same words"
     assert len(set(english)) == len(english), "each word once per column"
-    return "match", "Tap the matching pairs", {
+    # listen_match: the Tibetan column is played, not shown (audio tiles).
+    return step["type"], "Tap the matching pairs", {
         "english": [{"text": VOCAB[k].english, "word": k} for k in english],
         "tibetan": [{"text": VOCAB[k].tibetan + TSHEG, "word": k} for k in tibetan],
         "answer": list(english),  # pairs are matched by word key
@@ -132,7 +154,9 @@ def _translate_to_bo(step: dict) -> tuple[str, str, dict]:
 _SCRIPTED = {
     "select_image": _select_image,
     "select_translation": _select_translation,
+    "fill_blank": _fill_blank,
     "match": _match,
+    "listen_match": _match,
     "listen_tap": _listen_tap,
     "translate_tap": _translate_tap,
     "translate_to_bo": _translate_to_bo,

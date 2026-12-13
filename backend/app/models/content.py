@@ -66,6 +66,7 @@ class Exercise(Base):
     # exercises of its own uses the last session before it that has some.
     session: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     # select_meaning | select_tibetan | translate | select_image | select_translation | match
+    # | listen_tap | translate_tap | translate_to_bo | fill_blank | listen_match
     type: Mapped[str] = mapped_column(String(30))
     prompt: Mapped[str] = mapped_column(Text)
     payload: Mapped[dict] = mapped_column(JSONB)

@@ -164,10 +164,19 @@ SECTION_2 = {
 #   select_translation  word (its English is said by a character), choices
 #                 (word keys shown as Tibetan options, in display order),
 #                 speaker (optional character key; defaults to the unit's host)
+#   fill_blank    sentence (word keys in order, said by a character), blank
+#                 (the sentence word left as a gap), choices (word keys shown as
+#                 Tibetan options, in display order; the blank word is the
+#                 right one), speaker (optional character key)
 #   match         english (word keys, shown as their English in the left
 #                 column, in display order), tibetan (the same keys, shown as
 #                 Tibetan in the right column, in display order). Tap the
 #                 matching pairs; the page ends by itself when all are matched.
+#   listen_match  like match, but the Tibetan words are audio tiles (speaker
+#                 and sound wave; tapping one plays the word) in the left
+#                 column and their English is in the right: tibetan (word keys,
+#                 left column, in display order; each needs a word recording),
+#                 english (the same keys, right column, in display order)
 #   translate_to_bo  english ([(English word, word key of its one Tibetan
 #                 meaning, shown on tap)]),
 #                 answer (word keys in order), bank (word keys shown as Tibetan
@@ -503,6 +512,99 @@ LESSON_SCRIPTS = {
             ],
             "answer": ["de", "bstan_dzin", "dang", "di", "sgrol_ma", "red"],
             "bank": ["bstan_dzin", "gcig", "dang", "sgrol_ma", "di", "red", "de"],
+            "hard": True,
+        },
+    ],
+    (0, 1, 2): [  # Unit 1 · node 2 (Lesson 2) · Session 2 of 4
+        {
+            "type": "listen_tap",
+            "sentence": ["nga", "bud_med", "zhig", "yin"],
+            "english": "I am a woman",
+            "bank": ["zhig", "bud_med", "dpe_deb", "bu_mo", "yin", "nga"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("That", "de"),
+                ("woman", "bud_med"),
+                ("and", "dang"),
+                ("this", "di"),
+                ("woman", "bud_med"),
+            ],
+            "answer": ["bud_med", "de", "dang", "bud_med", "di"],
+            "bank": ["dang", "di", "bu", "bud_med", "bud_med", "de", "red"],
+        },
+        {
+            "type": "fill_blank",
+            "sentence": ["sgrol_ma", "bud_med", "zhig", "red"],
+            "blank": "red",
+            "choices": ["yin", "dug", "red"],
+        },
+        {
+            "type": "listen_tap",
+            "sentence": ["nga", "g_yang_dzom", "yin"],
+            "english": "I am Yangzom",
+            "bank": ["dang", "g_yang_dzom", "sgrol_ma", "nga", "yin"],
+        },
+        {
+            "type": "listen_match",
+            "tibetan": ["bud_med", "dpe_deb", "bu", "bu_mo"],
+            "english": ["bud_med", "dpe_deb", "bu_mo", "bu"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [("I", "nga"), ("am", "yin"), ("Tashi", "bkra_shis")],
+            "answer": ["nga", "bkra_shis", "yin"],
+            "bank": ["g_yang_dzom", "bstan_dzin", "nga", "bkra_shis", "yin"],
+        },
+        {
+            "type": "listen_tap",
+            "sentence": ["de", "bud_med", "zhig", "red"],
+            "english": "That is a woman",
+            "bank": ["zhig", "di", "bud_med", "de", "red", "dang"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [("I", "nga"), ("am", "yin"), ("Tashi", "bkra_shis")],
+            "answer": ["nga", "bkra_shis", "yin"],
+            "bank": ["dang", "bkra_shis", "nga", "de", "yin"],
+            "cheer_after": "You're ready for hard mode!\nLet's goooo!",
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("She", "mo"),
+                ("is", "red"),
+                ("a", "zhig"),
+                ("woman", "bud_med"),
+            ],
+            "answer": ["mo", "bud_med", "zhig", "red"],
+            "bank": ["zhig", "red", "bud_med", "di", "mo", "yin"],
+            "hard": True,
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("This", "di"),
+                ("is", "red"),
+                ("a", "zhig"),
+                ("woman", "bud_med"),
+            ],
+            "answer": ["di", "bud_med", "zhig", "red"],
+            "bank": ["zhig", "bud_med", "di", "bu_mo", "red"],
+            "hard": True,
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("This", "di"),
+                ("woman", "bud_med"),
+                ("and", "dang"),
+                ("that", "de"),
+                ("boy", "bu"),
+            ],
+            "answer": ["bud_med", "di", "dang", "bu", "de"],
+            "bank": ["dang", "nga", "di", "bu", "de", "bud_med", "red", "mo"],
             "hard": True,
         },
     ],

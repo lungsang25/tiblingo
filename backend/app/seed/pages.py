@@ -56,11 +56,18 @@ def describe(step: dict, hard_pos: tuple[int, int] | None = None) -> str:
     elif t == "translate_to_bo":
         english = " ".join(word for word, _ in step["english"])
         line = f"Translate: {english} -> {_bo(step['answer'])}"
+    elif t == "fill_blank":
+        gapped = ["___" if k == step["blank"] else _bo([k]) for k in step["sentence"]]
+        line = f"Fill in the blank: {''.join(gapped)} -> {_bo([step['blank']])}"
     elif t == "select_translation":
         line = f"Select the correct translation: {_en(step['word'])} -> {_bo([step['word']])}"
     elif t == "match":
         line = "Tap the matching pairs: " + ", ".join(
             f"{_en(k)}={_bo([k])}" for k in step["english"]
+        )
+    elif t == "listen_match":
+        line = "Tap the matching pairs (audio): " + ", ".join(
+            f"{_bo([k])}={_en(k)}" for k in step["tibetan"]
         )
     else:
         line = t

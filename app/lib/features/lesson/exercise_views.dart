@@ -49,7 +49,7 @@ class ExerciseView extends StatelessWidget {
   final void Function(bool firstTry)? onSolved;
 
   /// Exercise types that finish by themselves, without Check.
-  static const selfChecking = {'match'};
+  static const selfChecking = {'match', 'listen_match'};
 
   @override
   Widget build(BuildContext context) => _PreviousMistake(
@@ -106,7 +106,18 @@ class ExerciseView extends StatelessWidget {
         locked: locked,
         onChanged: onChanged,
       ),
-      'match' => _Match(exercise: exercise, locked: locked, onSolved: onSolved),
+      'fill_blank' => _FillBlank(
+        correct: correct,
+        exercise: exercise,
+        characterKey: characterKey,
+        locked: locked,
+        onChanged: onChanged,
+      ),
+      'match' || 'listen_match' => _Match(
+        exercise: exercise,
+        locked: locked,
+        onSolved: onSolved,
+      ),
       _ => Center(child: Text('Unsupported exercise: ${exercise.type}')),
     };
   }
@@ -727,6 +738,156 @@ class _SelectTranslationState extends State<_SelectTranslation>
   }
 }
 
+/// "Fill in the blank": a character says a Tibetan sentence with one word
+/// left as a gap; the learner picks the missing word from full-width options
+/// (tapping one says it and puts it in the gap). After Check the word in the
+/// gap turns green or red with the picked option.
+///
+/// Payload: `before`, `after` (sentence text around the gap), `options`
+/// [{tibetan, word}], `answer` (a tibetan text), `sentence` (the whole
+/// sentence, shown as the correct answer), `speaker` (optional character key;
+/// defaults to the unit's host).
+class _FillBlank extends StatefulWidget {
+  const _FillBlank({
+    this.correct,
+    required this.exercise,
+    required this.characterKey,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final String characterKey;
+  final bool locked;
+  final AnswerChanged onChanged;
+  final bool? correct;
+
+  @override
+  State<_FillBlank> createState() => _FillBlankState();
+}
+
+class _FillBlankState extends State<_FillBlank> with _PlaysAudio {
+  String? _selected;
+
+  List<Map> get _options =>
+      (widget.exercise.payload['options'] as List).cast<Map>();
+
+  @override
+  void initState() {
+    super.initState();
+    preloadAudio([
+      for (final o in _options)
+        if (o['word'] != null) Media.wordAudio(o['word'] as String),
+    ]);
+  }
+
+  /// The gap: an empty underline, or the picked word in its option's colour.
+  InlineSpan _gap() {
+    final picked = _selected;
+    if (picked == null) {
+      return const WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: SizedBox(
+          key: Key('blank-gap'),
+          width: 64,
+          height: 30,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.border, width: 2),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return TextSpan(
+      text: picked,
+      style: TextStyle(
+        color: OptionTile.inkFor(selected: true, correct: widget.correct),
+        decoration: TextDecoration.underline,
+        decorationColor: OptionTile.inkFor(
+          selected: true,
+          correct: widget.correct,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.exercise.payload;
+    final speaker = p['speaker'] as String? ?? widget.characterKey;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CharacterImage(
+              characterKey: speaker,
+              pose: Pose.talk,
+              size: _Room.fit(context, 96, 150),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: SpeechBubble(
+                  child: Text.rich(
+                    key: const Key('blank-sentence'),
+                    TextSpan(
+                      style: tibetanStyle(size: 24),
+                      children: [
+                        TextSpan(text: p['before'] as String? ?? ''),
+                        _gap(),
+                        TextSpan(text: p['after'] as String? ?? ''),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: _Room.fit(context, 16, 40)),
+        for (final o in _options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OptionTile(
+              key: Key('option-${o['tibetan']}'),
+              selected: _selected == o['tibetan'],
+              correct: widget.correct,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              onTap: widget.locked
+                  ? null
+                  : () {
+                      if (o['word'] != null) {
+                        playAsset(Media.wordAudio(o['word'] as String));
+                      }
+                      setState(() => _selected = o['tibetan'] as String);
+                      widget.onChanged(_selected);
+                    },
+              child: Center(
+                child: Text(
+                  o['tibetan'] as String,
+                  style: tibetanStyle(
+                    size: 26,
+                    color: OptionTile.inkFor(
+                      selected: _selected == o['tibetan'],
+                      correct: widget.correct,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// "Tap the matching pairs": English words on the left, their Tibetan on the
 /// right, each column in its own order. Tap one of each: a right pair flashes
 /// green and fades out, a wrong one flashes red. Tapping a Tibetan word says
@@ -734,6 +895,10 @@ class _SelectTranslationState extends State<_SelectTranslation>
 ///
 /// Payload: `english` [{text, word}], `tibetan` [{text, word}] (pairs share a
 /// `word` key), `answer` (word keys).
+///
+/// `listen_match` is the listening version: the Tibetan words are audio tiles
+/// (speaker and sound wave, no text) in the left column and the English is in
+/// the right one.
 class _Match extends StatefulWidget {
   const _Match({required this.exercise, required this.locked, this.onSolved});
 
@@ -756,6 +921,9 @@ class _MatchState extends State<_Match> with _PlaysAudio {
 
   List<Map> _column(String side) =>
       (widget.exercise.payload[side] as List).cast<Map>();
+
+  /// Tibetan words are heard, not read, and sit on the left.
+  bool get _listen => widget.exercise.type == 'listen_match';
 
   /// Dings and buzzes play on their own players: playing a clip stops the
   /// others in its set, and a word must not be cut off by the ding.
@@ -831,16 +999,21 @@ class _MatchState extends State<_Match> with _PlaysAudio {
         child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              text,
-              style: english
-                  ? TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      color: ink,
-                    )
-                  : tibetanStyle(size: 26, color: ink),
-            ),
+            child: !english && _listen
+                ? _AudioLabel(
+                    seed: i,
+                    color: done || selected ? ink : AppColors.blue,
+                  )
+                : Text(
+                    text,
+                    style: english
+                        ? TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                            color: ink,
+                          )
+                        : tibetanStyle(size: 26, color: ink),
+                  ),
           ),
         ),
       ),
@@ -855,18 +1028,22 @@ class _MatchState extends State<_Match> with _PlaysAudio {
       padding: const EdgeInsets.all(16),
       children: [
         _Title(widget.exercise.prompt),
-        const SizedBox(height: 60),
+        SizedBox(height: _Room.fit(context, 0, 60)),
         for (var i = 0; i < english.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Row(
               children: [
                 Expanded(
-                  child: _tile(english: true, i: i, item: english[i]),
+                  child: _listen
+                      ? _tile(english: false, i: i, item: tibetan[i])
+                      : _tile(english: true, i: i, item: english[i]),
                 ),
                 const SizedBox(width: 20),
                 Expanded(
-                  child: _tile(english: false, i: i, item: tibetan[i]),
+                  child: _listen
+                      ? _tile(english: true, i: i, item: english[i])
+                      : _tile(english: false, i: i, item: tibetan[i]),
                 ),
               ],
             ),
@@ -874,6 +1051,37 @@ class _MatchState extends State<_Match> with _PlaysAudio {
       ],
     );
   }
+}
+
+/// An audio tile's face: a speaker and a sound wave. [seed] varies the wave so
+/// neighbouring tiles don't look identical.
+class _AudioLabel extends StatelessWidget {
+  const _AudioLabel({required this.seed, required this.color});
+
+  final int seed;
+  final Color color;
+
+  static const _wave = [4, 10, 6, 16, 24, 12, 28, 18, 26, 14, 22, 8, 12, 6];
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const Key('audio-label'),
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.volume_up_rounded, color: color, size: 30),
+      const SizedBox(width: 12),
+      for (var b = 0; b < 12; b++)
+        Container(
+          width: 3,
+          height: _wave[(b + seed * 3) % _wave.length].toDouble(),
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Tag above an exercise: purple "NEW WORD" or red "HARD EXERCISE".
