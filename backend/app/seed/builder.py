@@ -139,10 +139,25 @@ _SCRIPTED = {
 }
 
 
+def hard_positions(steps: list[dict]) -> list[tuple[int, int] | None]:
+    """For each step of one session: (n, total) among its hard pages, else None."""
+    total = sum(1 for s in steps if s.get("hard"))
+    out, n = [], 0
+    for step in steps:
+        if step.get("hard"):
+            n += 1
+            out.append((n, total))
+        else:
+            out.append(None)
+    return out
+
+
 def build_scripted(steps: list[dict]) -> list[tuple[str, str, dict]]:
     out = []
-    for step in steps:
+    for step, hard_pos in zip(steps, hard_positions(steps)):
         etype, prompt, payload = _SCRIPTED[step["type"]](step)
+        if hard_pos:  # app shows "HARD EXERCISE (n/total)"
+            payload["hard_index"], payload["hard_total"] = hard_pos
         if step.get("fix_mistakes_after"):  # app re-asks earlier misses here
             payload["fix_mistakes_after"] = True
         # The yak says this on its own page, before or after this one.

@@ -36,9 +36,9 @@ removing or moving a page renumbers the pages after it.
 | 15 | Translate: ཀུ་ཤུ་ -> apple |
 | 16 | Translate: དཔེ་དེབ་དང་ཀུ་ཤུ་ -> Book and apple  [NEW WORD] |
 | 17 | Tap what you hear: དཔེ་དེབ་གཅིག་དང་ཀུ་ཤུ་གཅིག་ (a book and an apple)  [then cheer] |
-| 18 | Translate: A boy and a girl -> བུ་གཅིག་དང་བུ་མོ་གཅིག་  [HARD] |
-| 19 | Translate: A book and an apple -> དཔེ་དེབ་གཅིག་དང་ཀུ་ཤུ་གཅིག་  [HARD] |
-| 20 | Translate: That boy and this girl -> བུ་དེ་དང་བུ་མོ་འདི་  [HARD] |
+| 18 | Translate: A boy and a girl -> བུ་གཅིག་དང་བུ་མོ་གཅིག་  [HARD 1/3] |
+| 19 | Translate: A book and an apple -> དཔེ་དེབ་གཅིག་དང་ཀུ་ཤུ་གཅིག་  [HARD 2/3] |
+| 20 | Translate: That boy and this girl -> བུ་དེ་དང་བུ་མོ་འདི་  [HARD 3/3] |
 
 ## Unit 1 (Form basic sentences) · Lesson 1 · Session 4 of 4
 
@@ -60,6 +60,14 @@ removing or moving a page renumbers the pages after it.
 |---|---|
 | 30 | Translate: བུ་མོ་ཞིག་ -> A girl  [NEW WORD] |
 | 31 | Tap what you hear: སྒྲོལ་མ་བུ་མོ་ཞིག་རེད་ (Dolma is a girl) |
-| 32 | Translate: This is Tenzin -> འདི་བསྟན་འཛིན་རེད་ |
+| 32 | Tap what you hear: འདི་བསྟན་འཛིན་རེད་ (This is Tenzin) |
+| 33 | Translate: That is Tenzin -> དེ་བསྟན་འཛིན་རེད་ |
+| 34 | Tap what you hear: བསྟན་འཛིན་དང་སྒྲོལ་མ་ (Tenzin and Dolma) |
+| 35 | Translate: A boy -> བུ་ཞིག་ |
+| 36 | Tap what you hear: བསྟན་འཛིན་བུ་ཞིག་རེད་ (Tenzin is a boy) |
+| 37 | Translate: Dolma is a girl -> སྒྲོལ་མ་བུ་མོ་ཞིག་རེད་  [then cheer] |
+| 38 | Translate: This boy -> བུ་འདི་  [HARD 1/3] |
+| 39 | Translate: Tenzin is a boy -> བསྟན་འཛིན་བུ་ཞིག་རེད་  [HARD 2/3] |
+| 40 | Translate: That is Tenzin and this is Dolma -> དེ་བསྟན་འཛིན་དང་འདི་སྒྲོལ་མ་རེད་  [HARD 3/3] |
 
 Lessons not listed have no pages yet and show "Lesson coming up".

@@ -886,10 +886,13 @@ class _ExerciseBadge extends StatelessWidget {
         Icons.auto_awesome_rounded,
       );
 
-  const _ExerciseBadge.hard()
+  /// [index] of [total] hard pages in the session, shown as "(1/3)".
+  const _ExerciseBadge.hard({int? index, int? total})
     : this._(
         const Key('hard-badge'),
-        'HARD EXERCISE',
+        index != null && total != null
+            ? 'HARD EXERCISE ($index/$total)'
+            : 'HARD EXERCISE',
         AppColors.red,
         Icons.fitness_center_rounded,
       );
@@ -914,13 +917,16 @@ class _ExerciseBadge extends StatelessWidget {
           child: Icon(icon, color: Colors.white, size: 18),
         ),
         const SizedBox(width: 10),
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1,
+        // Wraps rather than overflowing on narrow phones.
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
           ),
         ),
       ],
@@ -1543,7 +1549,11 @@ class _TranslateTapState extends State<_TranslateTap> with _PlaysAudio {
       padding: EdgeInsets.fromLTRB(16, edge, 16, edge),
       children: [
         if (p['new_word'] == true && firstTime) const _ExerciseBadge.newWord(),
-        if (p['hard'] == true && firstTime) const _ExerciseBadge.hard(),
+        if (p['hard'] == true && firstTime)
+          _ExerciseBadge.hard(
+            index: p['hard_index'] as int?,
+            total: p['hard_total'] as int?,
+          ),
         _Title(widget.exercise.prompt),
         Row(
           crossAxisAlignment: _toTibetan

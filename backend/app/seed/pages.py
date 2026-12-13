@@ -13,6 +13,7 @@ after it.
 
 from pathlib import Path
 
+from app.seed.builder import hard_positions
 from app.seed.content import LESSON_SCRIPTS, NODE_SESSIONS, SECTION_1, UNIT_NODES
 from app.seed.vocab import VOCAB
 
@@ -27,6 +28,11 @@ def numbered_pages() -> list[tuple[int, Key, dict]]:
     return [(n, key, step) for n, (key, step) in enumerate(ordered, start=1)]
 
 
+def _hard_pos(key: Key, step: dict) -> tuple[int, int] | None:
+    steps = LESSON_SCRIPTS[key]
+    return hard_positions(steps)[next(i for i, s in enumerate(steps) if s is step)]
+
+
 def _bo(keys: list[str]) -> str:
     return "".join(VOCAB[k].tibetan + TSHEG for k in keys)
 
@@ -35,8 +41,11 @@ def _en(key: str) -> str:
     return VOCAB[key].english
 
 
-def describe(step: dict) -> str:
-    """One line saying what the page asks and its answer."""
+def describe(step: dict, hard_pos: tuple[int, int] | None = None) -> str:
+    """One line saying what the page asks and its answer.
+
+    hard_pos is (n, total) among the session's hard pages, shown as "HARD n/total".
+    """
     t = step["type"]
     if t == "select_image":
         line = f"Select the correct image: {_bo([step['word']])} -> {_en(step['word'])}"
@@ -59,7 +68,7 @@ def describe(step: dict) -> str:
         label
         for field, label in (
             ("new_word", "NEW WORD"),
-            ("hard", "HARD"),
+            ("hard", f"HARD {hard_pos[0]}/{hard_pos[1]}" if hard_pos else "HARD"),
             ("fix_mistakes_after", "then fix mistakes"),
             ("cheer_after", "then cheer"),
         )
@@ -96,7 +105,7 @@ def markdown() -> str:
                 "| # | Page |",
                 "|---|---|",
             ]
-        lines.append(f"| {n} | {describe(step).replace('|', '/')} |")
+        lines.append(f"| {n} | {describe(step, _hard_pos((unit, node, session), step)).replace('|', '/')} |")
     lines += ["", "Lessons not listed have no pages yet and show \"Lesson coming up\".", ""]
     return "\n".join(lines)
 
@@ -115,7 +124,7 @@ def main() -> None:
             node_title = UNIT_NODES[node][1]
             total = NODE_SESSIONS.get(UNIT_NODES[node][0], 1)
             print(f"\nUnit {unit + 1} ({unit_title}) · {node_title} · Session {session} of {total}")
-        print(f"  #{n:<3} {describe(step)}")
+        print(f"  #{n:<3} {describe(step, _hard_pos((unit, node, session), step))}")
 
 
 if __name__ == "__main__":

@@ -67,6 +67,8 @@ void main() {
       prompt: 'Translate this sentence',
       payload: {
         'hard': true,
+        'hard_index': 1,
+        'hard_total': 3,
         'speaker': 'mascot',
         'pose': 'crossed',
         'words': [
@@ -133,6 +135,7 @@ void main() {
       String? answer;
       await open(tester, onChanged: (a) => answer = a);
       expect(find.byKey(const Key('hard-badge')), findsOneWidget);
+      expect(find.text('HARD EXERCISE (1/3)'), findsOneWidget);
       expect(find.byKey(const Key('play-sentence')), findsNothing);
       expect(
         find.byWidgetPredicate(
