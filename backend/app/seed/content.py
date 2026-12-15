@@ -478,14 +478,16 @@ LESSON_SCRIPTS = {
             ],
             "answer": ["sgrol_ma", "bu_mo", "zhig", "red"],
             "bank": ["bu", "zhig", "bu_mo", "sgrol_ma", "de", "red"],
-            "cheer_after": "You're ready for hard mode!\nLet's goooo!",
         },
+    ],
+    (0, 1, 2): [  # Unit 1 · node 2 (Lesson 2) · Session 2 of 4
         {
             "type": "translate_to_bo",
             "english": [("This", "di"), ("boy", "bu")],
             "answer": ["bu", "di"],
             "bank": ["bu", "bu_mo", "de", "di", "red"],
             "hard": True,
+            "cheer_before": "You're ready for hard mode!\nLet's goooo!",
         },
         {
             "type": "translate_to_bo",
@@ -514,8 +516,6 @@ LESSON_SCRIPTS = {
             "bank": ["bstan_dzin", "gcig", "dang", "sgrol_ma", "di", "red", "de"],
             "hard": True,
         },
-    ],
-    (0, 1, 2): [  # Unit 1 · node 2 (Lesson 2) · Session 2 of 4
         {
             "type": "listen_tap",
             "sentence": ["nga", "bud_med", "zhig", "yin"],
@@ -551,6 +551,8 @@ LESSON_SCRIPTS = {
             "tibetan": ["bud_med", "dpe_deb", "bu", "bu_mo"],
             "english": ["bud_med", "dpe_deb", "bu_mo", "bu"],
         },
+    ],
+    (0, 1, 3): [  # Unit 1 · node 2 (Lesson 2) · Session 3 of 4
         {
             "type": "translate_to_bo",
             "english": [("I", "nga"), ("am", "yin"), ("Tashi", "bkra_shis")],
@@ -605,6 +607,93 @@ LESSON_SCRIPTS = {
             ],
             "answer": ["bud_med", "di", "dang", "bu", "de"],
             "bank": ["dang", "nga", "di", "bu", "de", "bud_med", "red", "mo"],
+            "hard": True,
+        },
+    ],
+    (0, 1, 4): [  # Unit 1 · node 2 (Lesson 2) · Session 4 of 4 · recap
+        # a (ཞིག་)
+        {
+            "type": "translate_tap",
+            "sentence": ["bu_mo", "zhig"],
+            "hints": {"bu_mo": "girl", "zhig": "a"},
+            "answer": ["A", "girl"],
+            "bank": ["boy", "A", "girl", "woman"],
+            "cheer_before": "Let's recap!",
+            "cheer_pose": "notes",
+        },
+        # woman
+        {
+            "type": "select_translation",
+            "word": "bud_med",
+            "choices": ["bu_mo", "bud_med", "bu"],
+        },
+        # I, am
+        {
+            "type": "listen_tap",
+            "sentence": ["nga", "bud_med", "zhig", "yin"],
+            "english": "I am a woman",
+            "bank": ["zhig", "bud_med", "red", "nga", "yin", "mo"],
+        },
+        {
+            "type": "fill_blank",
+            "sentence": ["nga", "g_yang_dzom", "yin"],
+            "blank": "yin",
+            "choices": ["red", "yin", "dug"],
+        },
+        # she, I, woman, is
+        {
+            "type": "listen_match",
+            "tibetan": ["mo", "nga", "bud_med", "red"],
+            "english": ["bud_med", "red", "mo", "nga"],
+        },
+        # is
+        {
+            "type": "fill_blank",
+            "sentence": ["de", "bud_med", "zhig", "red"],
+            "blank": "red",
+            "choices": ["yin", "dug", "red"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [("She", "mo"), ("is", "red"), ("Yangzom", "g_yang_dzom")],
+            "answer": ["mo", "g_yang_dzom", "red"],
+            "bank": ["g_yang_dzom", "yin", "mo", "red", "nga", "de"],
+            "cheer_after": "You're ready for hard mode!\nLet's goooo!",
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("She", "mo"),
+                ("is", "red"),
+                ("a", "zhig"),
+                ("girl", "bu_mo"),
+            ],
+            "answer": ["mo", "bu_mo", "zhig", "red"],
+            "bank": ["zhig", "bu_mo", "red", "mo", "yin", "nga", "bud_med"],
+            "hard": True,
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("Dolma", "sgrol_ma"),
+                ("is", "red"),
+                ("a", "zhig"),
+                ("woman", "bud_med"),
+            ],
+            "answer": ["sgrol_ma", "bud_med", "zhig", "red"],
+            "bank": ["bud_med", "zhig", "yin", "sgrol_ma", "red", "nga"],
+            "hard": True,
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [
+                ("That", "de"),
+                ("woman", "bud_med"),
+                ("is", "red"),
+                ("Yangzom", "g_yang_dzom"),
+            ],
+            "answer": ["bud_med", "de", "g_yang_dzom", "red"],
+            "bank": ["de", "g_yang_dzom", "red", "bud_med", "yin", "di", "zhig"],
             "hard": True,
         },
     ],

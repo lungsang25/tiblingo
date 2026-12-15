@@ -65,25 +65,45 @@ removing or moving a page renumbers the pages after it.
 | 34 | Tap what you hear: བསྟན་འཛིན་དང་སྒྲོལ་མ་ (Tenzin and Dolma) |
 | 35 | Translate: A boy -> བུ་ཞིག་ |
 | 36 | Tap what you hear: བསྟན་འཛིན་བུ་ཞིག་རེད་ (Tenzin is a boy) |
-| 37 | Translate: Dolma is a girl -> སྒྲོལ་མ་བུ་མོ་ཞིག་རེད་  [then cheer] |
-| 38 | Translate: This boy -> བུ་འདི་  [HARD 1/3] |
-| 39 | Translate: Tenzin is a boy -> བསྟན་འཛིན་བུ་ཞིག་རེད་  [HARD 2/3] |
-| 40 | Translate: That is Tenzin and this is Dolma -> དེ་བསྟན་འཛིན་དང་འདི་སྒྲོལ་མ་རེད་  [HARD 3/3] |
+| 37 | Translate: Dolma is a girl -> སྒྲོལ་མ་བུ་མོ་ཞིག་རེད་ |
 
 ## Unit 1 (Form basic sentences) · Lesson 2 · Session 2 of 4
 
 | # | Page |
 |---|---|
+| 38 | (yak: "You're ready for hard mode!\nLet's goooo!") Translate: This boy -> བུ་འདི་  [HARD 1/3] |
+| 39 | Translate: Tenzin is a boy -> བསྟན་འཛིན་བུ་ཞིག་རེད་  [HARD 2/3] |
+| 40 | Translate: That is Tenzin and this is Dolma -> དེ་བསྟན་འཛིན་དང་འདི་སྒྲོལ་མ་རེད་  [HARD 3/3] |
 | 41 | Tap what you hear: ང་བུད་མེད་ཞིག་ཡིན་ (I am a woman) |
 | 42 | Translate: That woman and this woman -> བུད་མེད་དེ་དང་བུད་མེད་འདི་ |
 | 43 | Fill in the blank: སྒྲོལ་མ་བུད་མེད་ཞིག་___ -> རེད་ |
 | 44 | Tap what you hear: ང་གཡང་འཛོམ་ཡིན་ (I am Yangzom) |
 | 45 | Tap the matching pairs (audio): བུད་མེད་=woman, དཔེ་དེབ་=book, བུ་=boy, བུ་མོ་=girl |
+
+## Unit 1 (Form basic sentences) · Lesson 2 · Session 3 of 4
+
+| # | Page |
+|---|---|
 | 46 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་ |
 | 47 | Tap what you hear: དེ་བུད་མེད་ཞིག་རེད་ (That is a woman) |
 | 48 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་  [then cheer] |
 | 49 | Translate: She is a woman -> མོ་བུད་མེད་ཞིག་རེད་  [HARD 1/3] |
 | 50 | Translate: This is a woman -> འདི་བུད་མེད་ཞིག་རེད་  [HARD 2/3] |
 | 51 | Translate: This woman and that boy -> བུད་མེད་འདི་དང་བུ་དེ་  [HARD 3/3] |
+
+## Unit 1 (Form basic sentences) · Lesson 2 · Session 4 of 4
+
+| # | Page |
+|---|---|
+| 52 | (yak: "Let's recap!") Translate: བུ་མོ་ཞིག་ -> A girl |
+| 53 | Select the correct translation: woman -> བུད་མེད་ |
+| 54 | Tap what you hear: ང་བུད་མེད་ཞིག་ཡིན་ (I am a woman) |
+| 55 | Fill in the blank: ང་གཡང་འཛོམ་___ -> ཡིན་ |
+| 56 | Tap the matching pairs (audio): མོ་=she, ང་=I, བུད་མེད་=woman, རེད་=is |
+| 57 | Fill in the blank: དེ་བུད་མེད་ཞིག་___ -> རེད་ |
+| 58 | Translate: She is Yangzom -> མོ་གཡང་འཛོམ་རེད་  [then cheer] |
+| 59 | Translate: She is a girl -> མོ་བུ་མོ་ཞིག་རེད་  [HARD 1/3] |
+| 60 | Translate: Dolma is a woman -> སྒྲོལ་མ་བུད་མེད་ཞིག་རེད་  [HARD 2/3] |
+| 61 | Translate: That woman is Yangzom -> བུད་མེད་དེ་གཡང་འཛོམ་རེད་  [HARD 3/3] |
 
 Lessons not listed have no pages yet and show "Lesson coming up".
