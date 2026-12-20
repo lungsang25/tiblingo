@@ -15,7 +15,7 @@ from pathlib import Path
 
 from app.seed.builder import hard_positions
 from app.seed.content import LESSON_SCRIPTS, NODE_SESSIONS, SECTION_1, UNIT_NODES
-from app.seed.vocab import VOCAB
+from app.seed.vocab import LETTERS, VOCAB
 
 TSHEG = "་"
 
@@ -55,7 +55,8 @@ def describe(step: dict, hard_pos: tuple[int, int] | None = None) -> str:
         line = f"Translate: {_bo(step['sentence'])} -> {' '.join(step['answer'])}"
     elif t == "translate_to_bo":
         english = " ".join(word for word, _ in step["english"])
-        line = f"Translate: {english} -> {_bo(step['answer'])}"
+        title = step.get("prompt", "Translate:")
+        line = f"{title} {english} -> {_bo(step['answer'])}"
     elif t == "fill_blank":
         gapped = ["___" if k == step["blank"] else _bo([k]) for k in step["sentence"]]
         line = f"Fill in the blank: {''.join(gapped)} -> {_bo([step['blank']])}"
@@ -69,6 +70,13 @@ def describe(step: dict, hard_pos: tuple[int, int] | None = None) -> str:
         line = "Tap the matching pairs (audio): " + ", ".join(
             f"{_bo([k])}={_en(k)}" for k in step["tibetan"]
         )
+    elif t == "letter_match":
+        line = "Tap the matching pairs (letters): " + ", ".join(
+            f"{LETTERS[k]}{TSHEG}={k}" for k in step["tibetan"]
+        )
+    elif t == "listen_select":
+        letter = step["letter"]
+        line = f"What do you hear? {LETTERS[letter]}{TSHEG} -> {letter}"
     else:
         line = t
     tags = [
@@ -77,7 +85,8 @@ def describe(step: dict, hard_pos: tuple[int, int] | None = None) -> str:
             ("new_word", "NEW WORD"),
             ("hard", f"HARD {hard_pos[0]}/{hard_pos[1]}" if hard_pos else "HARD"),
             ("fix_mistakes_after", "then fix mistakes"),
-            ("cheer_after", "then cheer"),
+            ("cheer_after", f"then cheer: {step.get('cheer_after', '').splitlines()[0]}"
+             if step.get("cheer_after") else ""),
         )
         if step.get(field)
     ]

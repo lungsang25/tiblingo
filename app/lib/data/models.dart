@@ -226,7 +226,7 @@ class Exercise {
   final int id;
   // select_meaning | select_tibetan | translate | select_image | listen_tap |
   // translate_tap | translate_to_bo | select_translation | fill_blank |
-  // match | listen_match
+  // match | listen_match | letter_match | listen_select
   final String type;
   final String prompt;
   final Json payload;

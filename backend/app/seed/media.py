@@ -7,7 +7,7 @@ app/lib/core/media.dart.
 from pathlib import Path
 
 from app.seed.content import LESSON_SCRIPTS, SECTION_1
-from app.seed.vocab import VOCAB, Word
+from app.seed.vocab import LETTERS, VOCAB, Word, letter_audio
 
 ASSETS = Path(__file__).resolve().parents[3] / "app" / "assets"
 
@@ -22,6 +22,11 @@ def word_audio_path(key: str) -> Path:
 
 def sentence_audio_path(key: str) -> Path:
     return ASSETS / "audio" / "sentences" / f"{key}.mp3"
+
+
+def letter_audio_path(letter: str) -> Path:
+    """A letter's recording; a letter that is also a word shares the word's."""
+    return ASSETS / "audio" / f"{letter_audio(letter)}.mp3"
 
 
 def _scripted_steps(u_index: int) -> list[dict]:
@@ -50,6 +55,23 @@ def course_word_keys() -> list[str]:
             keys += [k for k in [step.get("word"), *step.get("choices", []), *step.get("sentence", []), *bank] if k]
         keys += unit["words"]
     return list(dict.fromkeys(keys))
+
+
+def course_letter_keys() -> list[str]:
+    """Every letter the letter pages use, in the order learners meet them."""
+    keys: list[str] = []
+    for u_index in range(len(SECTION_1["units"])):
+        for step in _scripted_steps(u_index):
+            if step["type"] == "letter_match":
+                keys += step["tibetan"]
+            elif step["type"] == "listen_select":
+                keys += step["letters"]
+    return list(dict.fromkeys(keys))
+
+
+def missing_letter_audio() -> list[tuple[str, str]]:
+    """(Wylie, tibetan) of the course's letters without a recording."""
+    return [(k, LETTERS[k]) for k in course_letter_keys() if not letter_audio_path(k).exists()]
 
 
 def missing_media() -> tuple[list[Word], list[Word]]:

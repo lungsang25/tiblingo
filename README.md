@@ -80,12 +80,12 @@ flutter run -d chrome --dart-define-from-file=dev.json
 ```
 
 ## Start at any lesson
-Each lesson has 4 sessions. Make any session of any lesson current for your dev account (the one in `app/dev.json`), skipping everything before it, then start the app:
+Each lesson has 4 sessions and each practice circle has 2. Make any session of any lesson current for your dev account (the one in `app/dev.json`), skipping everything before it, then start the app:
 ```bash
 cd backend
 poetry run python -m app.goto --unit 1 --lesson 2 --session 3   # Unit 1, Lesson 2, Session 3
 ```
-- `--lesson` is `1`, `2`, `3`, `practice`, `chest` or `review`. `--session` is 1 to 4 (default 1).
+- `--lesson` is `1`, `2`, `3`, `practice`, `chest` or `review`. `--session` is 1 to 4 for a lesson, 1 or 2 for `practice` (default 1).
 - Everything before it is marked complete, everything after is locked, and hearts are refilled. It works backwards too.
 - Set `"DEV_OPEN_LESSON": true` in `app/dev.json` and the app opens that lesson straight after startup. With `false` it stops on Home.
 - After running it with the app already open, press `R` in the `flutter run` terminal to restart.

@@ -24,7 +24,7 @@ class CharacterImage extends StatelessWidget {
     final info = characterFor(characterKey);
     return SizedBox(
       width: size,
-      height: size,
+      height: size / pose.aspect,
       child: Image.asset(
         info.asset(pose),
         fit: BoxFit.contain,
@@ -151,7 +151,8 @@ class _BuddyPainter extends CustomPainter {
           Pose.cheer ||
           Pose.ready ||
           Pose.crossed ||
-          Pose.perfect:
+          Pose.perfect ||
+          Pose.lift:
         canvas.drawArc(
           mouthRect,
           0,

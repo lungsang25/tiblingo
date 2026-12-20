@@ -13,6 +13,11 @@ enum Pose {
   ready,
   crossed,
   perfect,
+  lift;
+
+  /// Width over height of the pose's picture box. Square, except the yak
+  /// with its barbell, which is wider than it is tall.
+  double get aspect => this == Pose.lift ? 820 / 640 : 1;
 }
 
 class CharacterInfo {

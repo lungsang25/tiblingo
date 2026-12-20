@@ -60,3 +60,27 @@ def test_lesson_pages_file_is_current():
     assert LIST_FILE.exists() and LIST_FILE.read_text(encoding="utf-8") == markdown(), (
         "LESSON_PAGES.md is out of date: run `python -m app.seed.pages --write` from backend/"
     )
+
+
+def test_letter_pages():
+    (_, _, match), (etype, prompt, pick) = build_scripted([
+        {"type": "letter_match", "tibetan": ["nga", "ku"], "wylie": ["ku", "nga"]},
+        {"type": "listen_select", "letter": "re", "letters": ["ra", "re"]},
+    ])
+    # A letter that is also a word shares the word's recording.
+    assert match["tibetan"] == [
+        {"text": "ང་", "word": "nga", "audio": "words/nga"},
+        {"text": "ཀུ་", "word": "ku", "audio": "letters/ku"},
+    ]
+    assert [t["text"] for t in match["english"]] == ["ku", "nga"]
+    assert (etype, prompt, pick["answer"]) == ("listen_select", "What do you hear?", "re")
+    assert pick["audio"] == "letters/re"
+    assert pick["options"][0] == {"label": "ra", "audio": "letters/ra"}
+
+
+def test_recordings_named_by_letter_are_matched():
+    from app.seed.import_audio import build_index, normalize
+
+    index = build_index()
+    assert index[normalize("ཀུ་")].parts[-2:] == ("letters", "ku.mp3")
+    assert index[normalize("མོ་")].parts[-2:] == ("words", "mo.mp3")  # also a word

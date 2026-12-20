@@ -35,7 +35,7 @@ removing or moving a page renumbers the pages after it.
 | 14 | Translate: དཔེ་དེབ་ -> book |
 | 15 | Translate: ཀུ་ཤུ་ -> apple |
 | 16 | Translate: དཔེ་དེབ་དང་ཀུ་ཤུ་ -> Book and apple  [NEW WORD] |
-| 17 | Tap what you hear: དཔེ་དེབ་གཅིག་དང་ཀུ་ཤུ་གཅིག་ (a book and an apple)  [then cheer] |
+| 17 | Tap what you hear: དཔེ་དེབ་གཅིག་དང་ཀུ་ཤུ་གཅིག་ (a book and an apple)  [then cheer: You're ready for hard mode!] |
 | 18 | Translate: A boy and a girl -> བུ་གཅིག་དང་བུ་མོ་གཅིག་  [HARD 1/3] |
 | 19 | Translate: A book and an apple -> དཔེ་དེབ་གཅིག་དང་ཀུ་ཤུ་གཅིག་  [HARD 2/3] |
 | 20 | Translate: That boy and this girl -> བུ་དེ་དང་བུ་མོ་འདི་  [HARD 3/3] |
@@ -86,7 +86,7 @@ removing or moving a page renumbers the pages after it.
 |---|---|
 | 46 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་ |
 | 47 | Tap what you hear: དེ་བུད་མེད་ཞིག་རེད་ (That is a woman) |
-| 48 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་  [then cheer] |
+| 48 | Translate: I am Tashi -> ང་བཀྲ་ཤིས་ཡིན་  [then cheer: You're ready for hard mode!] |
 | 49 | Translate: She is a woman -> མོ་བུད་མེད་ཞིག་རེད་  [HARD 1/3] |
 | 50 | Translate: This is a woman -> འདི་བུད་མེད་ཞིག་རེད་  [HARD 2/3] |
 | 51 | Translate: This woman and that boy -> བུད་མེད་འདི་དང་བུ་དེ་  [HARD 3/3] |
@@ -101,9 +101,25 @@ removing or moving a page renumbers the pages after it.
 | 55 | Fill in the blank: ང་གཡང་འཛོམ་___ -> ཡིན་ |
 | 56 | Tap the matching pairs (audio): མོ་=she, ང་=I, བུད་མེད་=woman, རེད་=is |
 | 57 | Fill in the blank: དེ་བུད་མེད་ཞིག་___ -> རེད་ |
-| 58 | Translate: She is Yangzom -> མོ་གཡང་འཛོམ་རེད་  [then cheer] |
+| 58 | Translate: She is Yangzom -> མོ་གཡང་འཛོམ་རེད་  [then cheer: You're ready for hard mode!] |
 | 59 | Translate: She is a girl -> མོ་བུ་མོ་ཞིག་རེད་  [HARD 1/3] |
 | 60 | Translate: Dolma is a woman -> སྒྲོལ་མ་བུད་མེད་ཞིག་རེད་  [HARD 2/3] |
 | 61 | Translate: That woman is Yangzom -> བུད་མེད་དེ་གཡང་འཛོམ་རེད་  [HARD 3/3] |
+
+## Unit 1 (Form basic sentences) · Practice · Session 1 of 2
+
+| # | Page |
+|---|---|
+| 62 | Tap what you hear: བུ་འདི་ (this boy) |
+| 63 | Translate: བུ་མོ་དེ་ -> That girl |
+| 64 | Translate: An apple -> ཀུ་ཤུ་གཅིག་ |
+| 65 | Tap the matching pairs (letters): ག་=ga, ང་=nga, ད་=da, ཀུ་=ku, བ་=ba  [then cheer: Brilliant!] |
+| 66 | Tap the matching pairs (letters): མ་=ma, ར་=ra, རེ་=re, ཐ་=tha, མོ་=mo |
+| 67 | Tap what you hear: སྒྲོལ་མ་བུ་མོ་ཞིག་རེད་ (Dolma is a girl) |
+| 68 | What does this mean? This book -> དཔེ་དེབ་འདི་ |
+| 69 | What do you hear? རེ་ -> re  [then cheer: Nice! Ready for a challenge?] |
+| 70 | What does this mean? I am a boy -> ང་བུ་ཞིག་ཡིན་  [HARD 1/3] |
+| 71 | What does this mean? That boy is Tenzin -> བུ་དེ་བསྟན་འཛིན་རེད་  [HARD 2/3] |
+| 72 | What does this mean? This is Tashi and that is Yangzom -> འདི་བཀྲ་ཤིས་དང་དེ་གཡང་འཛོམ་རེད་  [HARD 3/3] |
 
 Lessons not listed have no pages yet and show "Lesson coming up".

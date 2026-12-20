@@ -117,7 +117,7 @@ typedef _Cheer = ({String text, Pose pose});
 const _praises = ['Awesome!', 'Nicely done!', 'Great job!', 'Amazing!'];
 
 /// Exercise types that need the learner to listen.
-const _listeningTypes = {'listen_tap', 'listen_match'};
+const _listeningTypes = {'listen_tap', 'listen_match', 'listen_select'};
 
 final _rng = Random();
 
@@ -683,7 +683,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                         text: cheer.text,
                         characterKey: mascot.key,
                         pose: cheer.pose,
-                        size: 260,
+                        // The barbell makes this picture wide.
+                        size: cheer.pose == Pose.lift ? 320 : 260,
                       ),
                     ),
                     Padding(

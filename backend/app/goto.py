@@ -102,7 +102,7 @@ if __name__ == "__main__":
         "--lesson", default="1",
         help="lesson number (1, 2, 3) or practice / chest / review (default 1)",
     )
-    parser.add_argument("--session", type=int, default=1, help="session of the lesson, 1 to 4 (default 1)")
+    parser.add_argument("--session", type=int, default=1, help="session: 1 to 4 for a lesson, 1 or 2 for practice (default 1)")
     parser.add_argument("--section", type=int, default=1, help="section number (default 1)")
     parser.add_argument("--email", help="account to change (default: DEV_EMAIL in app/dev.json)")
     asyncio.run(main(parser.parse_args()))

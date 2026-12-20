@@ -7,12 +7,13 @@ into audio_inbox/ at the repo root, then run from backend/:
     python -m app.seed.import_audio some/folder  # or from another folder
     python -m app.seed.import_audio --dry-run    # show what would happen
 
-Each file is matched against the word catalog (vocab.py) and the course's
+Each file is matched against the words and letters in vocab.py and the course's
 spoken sentences, trimmed of leading/trailing silence, converted to mp3 with
 ffmpeg and saved under its key:
 
     words      app/assets/audio/words/<key>.mp3
     sentences  app/assets/audio/sentences/<key>.mp3
+    letters    app/assets/audio/letters/<wylie>.mp3
 
 Originals are moved to audio_inbox/imported/ (re-run on that folder to
 re-convert them, e.g. after changing TRIM). Files that match nothing are
@@ -25,8 +26,10 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-from app.seed.media import ASSETS, course_sentence_keys, sentence_audio_path, word_audio_path
-from app.seed.vocab import VOCAB
+from app.seed.media import (
+    ASSETS, course_sentence_keys, letter_audio_path, sentence_audio_path, word_audio_path,
+)
+from app.seed.vocab import LETTERS, VOCAB
 
 REPO = ASSETS.parents[1]
 INBOX = REPO / "audio_inbox"
@@ -42,6 +45,8 @@ def normalize(text: str) -> str:
 def build_index() -> dict[str, Path]:
     """Normalised Tibetan text -> destination mp3 path."""
     index: dict[str, Path] = {}
+    for key, bo in LETTERS.items():
+        index[normalize(bo)] = letter_audio_path(key)
     for key, bo in course_sentence_keys():
         index[normalize(bo)] = sentence_audio_path(key)
     for word in VOCAB.values():  # words win if a sentence is a single word

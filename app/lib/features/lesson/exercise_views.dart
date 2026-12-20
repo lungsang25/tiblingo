@@ -49,7 +49,7 @@ class ExerciseView extends StatelessWidget {
   final void Function(bool firstTry)? onSolved;
 
   /// Exercise types that finish by themselves, without Check.
-  static const selfChecking = {'match', 'listen_match'};
+  static const selfChecking = {'match', 'listen_match', 'letter_match'};
 
   @override
   Widget build(BuildContext context) => _PreviousMistake(
@@ -113,10 +113,16 @@ class ExerciseView extends StatelessWidget {
         locked: locked,
         onChanged: onChanged,
       ),
-      'match' || 'listen_match' => _Match(
+      'match' || 'listen_match' || 'letter_match' => _Match(
         exercise: exercise,
         locked: locked,
         onSolved: onSolved,
+      ),
+      'listen_select' => _ListenSelect(
+        correct: correct,
+        exercise: exercise,
+        locked: locked,
+        onChanged: onChanged,
       ),
       _ => Center(child: Text('Unsupported exercise: ${exercise.type}')),
     };
@@ -899,6 +905,9 @@ class _FillBlankState extends State<_FillBlank> with _PlaysAudio {
 /// `listen_match` is the listening version: the Tibetan words are audio tiles
 /// (speaker and sound wave, no text) in the left column and the English is in
 /// the right one.
+///
+/// `letter_match` pairs Tibetan letters (left) with their Wylie (right, in
+/// `english`). Each letter names its own recording in `audio`.
 class _Match extends StatefulWidget {
   const _Match({required this.exercise, required this.locked, this.onSolved});
 
@@ -925,6 +934,16 @@ class _MatchState extends State<_Match> with _PlaysAudio {
   /// Tibetan words are heard, not read, and sit on the left.
   bool get _listen => widget.exercise.type == 'listen_match';
 
+  /// Plain `match` has English on the left; the others have Tibetan there.
+  bool get _tibetanFirst => widget.exercise.type != 'match';
+
+  /// A Tibetan tile's recording: its own `audio`, or else its word's.
+  String? _audioOf(Map item) {
+    if (item['audio'] case final String path) return Media.audio(path);
+    if (item['word'] case final String key) return Media.wordAudio(key);
+    return null;
+  }
+
   /// Dings and buzzes play on their own players: playing a clip stops the
   /// others in its set, and a word must not be cut off by the ding.
   final _sfx = AudioClips();
@@ -933,10 +952,7 @@ class _MatchState extends State<_Match> with _PlaysAudio {
   void initState() {
     super.initState();
     _sfx.preload([Media.sfx('correct'), Media.sfx('wrong')]);
-    preloadAudio([
-      for (final t in _column('tibetan'))
-        if (t['word'] != null) Media.wordAudio(t['word'] as String),
-    ]);
+    preloadAudio([for (final t in _column('tibetan')) ?_audioOf(t)]);
   }
 
   @override
@@ -948,8 +964,8 @@ class _MatchState extends State<_Match> with _PlaysAudio {
   void _tap({required bool english, required int i}) {
     if (widget.locked || _pairRight != null) return;
     if (!english) {
-      final key = _column('tibetan')[i]['word'] as String?;
-      if (key != null) playAsset(Media.wordAudio(key));
+      final path = _audioOf(_column('tibetan')[i]);
+      if (path != null) playAsset(path);
     }
     setState(() {
       if (english) {
@@ -1035,19 +1051,131 @@ class _MatchState extends State<_Match> with _PlaysAudio {
             child: Row(
               children: [
                 Expanded(
-                  child: _listen
+                  child: _tibetanFirst
                       ? _tile(english: false, i: i, item: tibetan[i])
                       : _tile(english: true, i: i, item: english[i]),
                 ),
                 const SizedBox(width: 20),
                 Expanded(
-                  child: _listen
+                  child: _tibetanFirst
                       ? _tile(english: true, i: i, item: english[i])
                       : _tile(english: false, i: i, item: tibetan[i]),
                 ),
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// "What do you hear?": a big speaker plays one letter; the learner picks its
+/// Wylie from a grid of boxes (tapping one plays that box's letter).
+///
+/// Payload: `audio` (recording under assets/audio/), `options`
+/// [{label, audio}], `answer` (a label).
+class _ListenSelect extends StatefulWidget {
+  const _ListenSelect({
+    this.correct,
+    required this.exercise,
+    required this.locked,
+    required this.onChanged,
+  });
+
+  final Exercise exercise;
+  final bool locked;
+  final AnswerChanged onChanged;
+  final bool? correct;
+
+  @override
+  State<_ListenSelect> createState() => _ListenSelectState();
+}
+
+class _ListenSelectState extends State<_ListenSelect> with _PlaysAudio {
+  String? _selected;
+
+  String get _audio => Media.audio(widget.exercise.payload['audio'] as String);
+  List<Map> get _options =>
+      (widget.exercise.payload['options'] as List).cast<Map>();
+
+  @override
+  void initState() {
+    super.initState();
+    preloadAudio([
+      _audio,
+      for (final o in _options) Media.audio(o['audio'] as String),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final speaker = _Room.fit(context, 96, 150);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Title(widget.exercise.prompt),
+        SizedBox(height: _Room.fit(context, 0, 28)),
+        Center(
+          child: Pressable3D(
+            key: const Key('play-audio'),
+            color: AppColors.blue,
+            lipColor: AppColors.blueDark,
+            borderRadius: BorderRadius.circular(speaker / 5),
+            lip: 5,
+            onTap: () => playAsset(
+              _audio,
+              missingMessage: 'No recording for this sound yet.',
+            ),
+            child: SizedBox.square(
+              dimension: speaker,
+              child: Icon(
+                Icons.volume_up_rounded,
+                color: Colors.white,
+                size: speaker * 0.6,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: _Room.fit(context, 16, 44)),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+          childAspectRatio: _Room.fit(context, 1.9, 1.5),
+          children: [
+            for (final o in _options)
+              OptionTile(
+                key: Key('option-${o['label']}'),
+                selected: _selected == o['label'],
+                correct: widget.correct,
+                onTap: widget.locked
+                    ? null
+                    : () {
+                        playAsset(Media.audio(o['audio'] as String));
+                        setState(() => _selected = o['label'] as String);
+                        widget.onChanged(_selected);
+                      },
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      o['label'] as String,
+                      style: TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        color: OptionTile.inkFor(
+                          selected: _selected == o['label'],
+                          correct: widget.correct,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }

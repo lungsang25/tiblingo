@@ -1,4 +1,4 @@
-"""List course words still missing audio or pictures.
+"""List course words, sentences and letters still missing audio or pictures.
 
     python -m app.seed.media_report               # print a summary
     python -m app.seed.media_report --csv out.csv # recording checklist for a speaker
@@ -9,8 +9,11 @@ import csv
 
 from app.seed.media import (
     ASSETS,
+    course_letter_keys,
     course_sentence_keys,
     course_word_keys,
+    letter_audio_path,
+    missing_letter_audio,
     missing_media,
     missing_sentence_audio,
     sentence_audio_path,
@@ -36,6 +39,10 @@ def main() -> None:
     print(f"{len(course_sentence_keys())} spoken sentences · {len(no_sentence)} need audio")
     for key, bo in no_sentence:
         print(f"  needs audio      audio/sentences/{key}.mp3  {bo}")
+    no_letter = missing_letter_audio()
+    print(f"{len(course_letter_keys())} letters · {len(no_letter)} need audio")
+    for key, bo in no_letter:
+        print(f"  needs audio      audio/letters/{key}.mp3  {bo}")
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as f:
             out = csv.writer(f)
@@ -44,7 +51,9 @@ def main() -> None:
                 out.writerow([f"words/{word_audio_path(w.key).name}", w.tibetan, w.wylie, w.english])
             for key, bo in no_sentence:
                 out.writerow([f"sentences/{sentence_audio_path(key).name}", bo, key.replace("_", " "), ""])
-        print(f"Wrote {len(no_audio) + len(no_sentence)} rows to {args.csv}")
+            for key, bo in no_letter:
+                out.writerow([f"letters/{letter_audio_path(key).name}", bo, key, ""])
+        print(f"Wrote {len(no_audio) + len(no_sentence) + len(no_letter)} rows to {args.csv}")
 
 
 if __name__ == "__main__":

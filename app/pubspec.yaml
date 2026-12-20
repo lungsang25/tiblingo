@@ -68,6 +68,7 @@ flutter:
     - assets/images/
     - assets/audio/words/
     - assets/audio/sentences/
+    - assets/audio/letters/
     - assets/audio/sfx/
 
   fonts:

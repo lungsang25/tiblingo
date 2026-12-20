@@ -138,7 +138,7 @@ SECTION_2 = {
 }
 
 # Hand-authored exercises, keyed by (unit index in SECTION_1, node index in
-# UNIT_NODES, session). Each lesson has NODE_SESSIONS sessions ("Session 3 of
+# UNIT_NODES, session). Each node has NODE_SESSIONS sessions ("Session 3 of
 # 4"); session is which of those the script is for, counting from 1. A session
 # with no script of its own replays the last written session before it (session 2
 # replays session 1 until session 2 is written). A lesson is exactly these
@@ -177,11 +177,21 @@ SECTION_2 = {
 #                 column and their English is in the right: tibetan (word keys,
 #                 left column, in display order; each needs a word recording),
 #                 english (the same keys, right column, in display order)
+#   letter_match  like match, for letters: tibetan (LETTERS keys in vocab.py,
+#                 shown as Tibetan in the left column, in display order; tapping
+#                 one plays it), wylie (the same keys, shown as Wylie in the
+#                 right column, in display order)
+#   listen_select "What do you hear?": a big speaker plays one letter: letter
+#                 (LETTERS key, the answer), letters (LETTERS keys shown as four
+#                 Wylie boxes, in display order; tapping one plays it)
 #   translate_to_bo  english ([(English word, word key of its one Tibetan
 #                 meaning, shown on tap)]),
 #                 answer (word keys in order), bank (word keys shown as Tibetan
 #                 tiles, in display order), hard (optional HARD EXERCISE tag),
 #                 speaker (optional character key), pose (optional pose name)
+#
+# Any step can set "prompt": "text" to change the title of its page (e.g.
+# "What does this mean?" instead of "Translate this sentence").
 #
 # Any step can also set "fix_mistakes_after": True. After that page, if the
 # learner missed anything so far, the app shows "Let's fix some mistakes" and
@@ -697,6 +707,97 @@ LESSON_SCRIPTS = {
             "hard": True,
         },
     ],
+    (0, 2, 1): [  # Unit 1 · node 3 (Practice) · Session 1 of 2
+        {
+            "type": "listen_tap",
+            "sentence": ["bu", "di"],
+            "english": "this boy",
+            "bank": ["bu", "de", "di", "bu_mo"],
+        },
+        {
+            "type": "translate_tap",
+            "sentence": ["bu_mo", "de"],
+            "hints": {"bu_mo": "girl", "de": "that"},
+            "answer": ["That", "girl"],
+            "bank": ["boy", "That", "girl", "This"],
+        },
+        {
+            "type": "translate_to_bo",
+            "english": [("An", "gcig"), ("apple", "ku_shu")],
+            "answer": ["ku_shu", "gcig"],
+            "bank": ["dpe_deb", "gcig", "ku_shu", "de"],
+        },
+        # letters
+        {
+            "type": "letter_match",
+            "tibetan": ["ga", "nga", "da", "ku", "ba"],
+            "wylie": ["ku", "ga", "ba", "nga", "da"],
+            "cheer_after": "Brilliant!",
+            "cheer_pose": "cheer",
+        },
+        {
+            "type": "letter_match",
+            "tibetan": ["ma", "ra", "re", "tha", "mo"],
+            "wylie": ["re", "mo", "ma", "ra", "tha"],
+        },
+        {
+            "type": "listen_tap",
+            "sentence": ["sgrol_ma", "bu_mo", "zhig", "red"],
+            "english": "Dolma is a girl",
+            "bank": ["zhig", "sgrol_ma", "yin", "bu_mo", "red"],
+        },
+        {
+            "type": "translate_to_bo",
+            "prompt": "What does this mean?",
+            "english": [("This", "di"), ("book", "dpe_deb")],
+            "answer": ["dpe_deb", "di"],
+            "bank": ["de", "dpe_deb", "ku_shu", "di"],
+        },
+        {
+            "type": "listen_select",
+            "letter": "re",
+            "letters": ["ra", "re", "mo", "ku"],
+            "cheer_after": "Nice! Ready for a challenge?",
+            "cheer_pose": "lift",
+        },
+        {
+            "type": "translate_to_bo",
+            "prompt": "What does this mean?",
+            "english": [("I", "nga"), ("am", "yin"), ("a", "zhig"), ("boy", "bu")],
+            "answer": ["nga", "bu", "zhig", "yin"],
+            "bank": ["red", "bu", "nga", "bu_mo", "yin", "zhig"],
+            "hard": True,
+        },
+        {
+            "type": "translate_to_bo",
+            "prompt": "What does this mean?",
+            "english": [
+                ("That", "de"),
+                ("boy", "bu"),
+                ("is", "red"),
+                ("Tenzin", "bstan_dzin"),
+            ],
+            "answer": ["bu", "de", "bstan_dzin", "red"],
+            "bank": ["bstan_dzin", "di", "red", "bu", "yin", "de"],
+            "hard": True,
+        },
+        {
+            "type": "translate_to_bo",
+            "prompt": "What does this mean?",
+            "english": [
+                ("This", "di"),
+                ("is", "red"),
+                ("Tashi", "bkra_shis"),
+                ("and", "dang"),
+                ("that", "de"),
+                ("is", "red"),
+                ("Yangzom", "g_yang_dzom"),
+            ],
+            "answer": ["di", "bkra_shis", "dang", "de", "g_yang_dzom", "red"],
+            "bank": ["de", "g_yang_dzom", "red", "dang", "bkra_shis", "sgrol_ma", "di"],
+            "hard": True,
+        },
+    ],
 }
 
 # Finished pages kept for later, keyed like LESSON_SCRIPTS. Nothing reads this,
@@ -714,8 +815,8 @@ UNIT_NODES = [
 ]
 
 # How many sessions each kind of node has before it's done. A lesson's ring
-# fills a quarter per session ("Session 1 of 4").
-NODE_SESSIONS = {"lesson": 4}
+# fills a quarter per session ("Session 1 of 4"), a practice node's half.
+NODE_SESSIONS = {"lesson": 4, "practice": 2}
 
 CONSONANTS = [
     ("ཀ", "ka"), ("ཁ", "kha"), ("ག", "ga"), ("ང", "nga"),

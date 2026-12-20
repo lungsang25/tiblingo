@@ -108,3 +108,31 @@ VOCAB: dict[str, Word] = {}
 for _w in _WORDS:
     assert _w.key not in VOCAB, f"duplicate word key {_w.key!r}"
     VOCAB[_w.key] = _w
+
+
+# Letters and letter+vowel syllables taught on the letter pages (letter_match,
+# listen_select): Wylie -> Tibetan, without the final tsheg.
+LETTERS: dict[str, str] = {
+    "ga": "ག",
+    "nga": "ང",
+    "da": "ད",
+    "ku": "ཀུ",
+    "ba": "བ",
+    "ma": "མ",
+    "ra": "ར",
+    "re": "རེ",
+    "tha": "ཐ",
+    "mo": "མོ",
+}
+
+
+def letter_audio(letter: str) -> str:
+    """A letter's recording, relative to assets/audio/ and without .mp3.
+
+    A letter that is also a word (ང "I", མོ "she") uses the word's recording.
+    """
+    tibetan = LETTERS[letter]
+    for word in VOCAB.values():
+        if word.tibetan == tibetan:
+            return f"words/{word.key}"
+    return f"letters/{letter}"

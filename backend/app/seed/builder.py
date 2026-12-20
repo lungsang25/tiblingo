@@ -5,7 +5,7 @@ from app.models import Exercise, Lesson, Letter, Section, Unit, User, Word
 from app.seed.content import (
     CONSONANTS, LESSON_SCRIPTS, NODE_SESSIONS, SECTION_1, SECTION_2, UNIT_NODES, VOWELS,
 )
-from app.seed.vocab import VOCAB
+from app.seed.vocab import LETTERS, VOCAB, letter_audio
 from app.services.league import create_bots
 
 TSHEG = "་"
@@ -79,6 +79,32 @@ def _match(step: dict) -> tuple[str, str, dict]:
         "english": [{"text": VOCAB[k].english, "word": k} for k in english],
         "tibetan": [{"text": VOCAB[k].tibetan + TSHEG, "word": k} for k in tibetan],
         "answer": list(english),  # pairs are matched by word key
+    }
+
+
+def _letter_match(step: dict) -> tuple[str, str, dict]:
+    tibetan, wylie = step["tibetan"], step["wylie"]
+    assert sorted(tibetan) == sorted(wylie), "both columns need the same letters"
+    assert len(set(tibetan)) == len(tibetan), "each letter once per column"
+    # Same payload as match; "english" is the Wylie column. "word" only pairs
+    # the tiles here: a letter's recording is its "audio".
+    return "letter_match", "Tap the matching pairs", {
+        "english": [{"text": k, "word": k} for k in wylie],
+        "tibetan": [
+            {"text": LETTERS[k] + TSHEG, "word": k, "audio": letter_audio(k)} for k in tibetan
+        ],
+        "answer": list(wylie),
+    }
+
+
+def _listen_select(step: dict) -> tuple[str, str, dict]:
+    letter, letters = step["letter"], step["letters"]
+    assert letter in letters, f"{letter} must be one of its own boxes"
+    assert len(set(letters)) == len(letters), "each letter once"
+    return "listen_select", "What do you hear?", {
+        "audio": letter_audio(letter),
+        "options": [{"label": k, "audio": letter_audio(k)} for k in letters],
+        "answer": letter,
     }
 
 
@@ -157,6 +183,8 @@ _SCRIPTED = {
     "fill_blank": _fill_blank,
     "match": _match,
     "listen_match": _match,
+    "letter_match": _letter_match,
+    "listen_select": _listen_select,
     "listen_tap": _listen_tap,
     "translate_tap": _translate_tap,
     "translate_to_bo": _translate_to_bo,
@@ -180,6 +208,7 @@ def build_scripted(steps: list[dict]) -> list[tuple[str, str, dict]]:
     out = []
     for step, hard_pos in zip(steps, hard_positions(steps)):
         etype, prompt, payload = _SCRIPTED[step["type"]](step)
+        prompt = step.get("prompt", prompt)
         if hard_pos:  # app shows "HARD EXERCISE (n/total)"
             payload["hard_index"], payload["hard_total"] = hard_pos
         if step.get("fix_mistakes_after"):  # app re-asks earlier misses here

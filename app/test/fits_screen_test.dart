@@ -72,6 +72,39 @@ const _pages = <String, Map<String, dynamic>>{
       'answer': ['bud_med', 'dpe_deb', 'bu_mo', 'bu'],
     },
   },
+  'letter_match': {
+    'prompt': 'Tap the matching pairs',
+    'payload': {
+      'english': [
+        {'text': 'ku', 'word': 'ku'},
+        {'text': 'ga', 'word': 'ga'},
+        {'text': 'ba', 'word': 'ba'},
+        {'text': 'nga', 'word': 'nga'},
+        {'text': 'da', 'word': 'da'},
+      ],
+      'tibetan': [
+        {'text': 'ག་', 'word': 'ga', 'audio': 'letters/ga'},
+        {'text': 'ང་', 'word': 'nga', 'audio': 'words/nga'},
+        {'text': 'ད་', 'word': 'da', 'audio': 'letters/da'},
+        {'text': 'ཀུ་', 'word': 'ku', 'audio': 'letters/ku'},
+        {'text': 'བ་', 'word': 'ba', 'audio': 'letters/ba'},
+      ],
+      'answer': ['ku', 'ga', 'ba', 'nga', 'da'],
+    },
+  },
+  'listen_select': {
+    'prompt': 'What do you hear?',
+    'payload': {
+      'audio': 'letters/re',
+      'options': [
+        {'label': 'ra', 'audio': 'letters/ra'},
+        {'label': 're', 'audio': 'letters/re'},
+        {'label': 'mo', 'audio': 'words/mo'},
+        {'label': 'ku', 'audio': 'letters/ku'},
+      ],
+      'answer': 're',
+    },
+  },
   'match': {
     'prompt': 'Tap the matching pairs',
     'payload': {
