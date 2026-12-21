@@ -25,7 +25,7 @@ def sentence_audio_path(key: str) -> Path:
 
 
 def letter_audio_path(letter: str) -> Path:
-    """A letter's recording; a letter that is also a word shares the word's."""
+    """A letter's recording (see letter_audio)."""
     return ASSETS / "audio" / f"{letter_audio(letter)}.mp3"
 
 
@@ -57,21 +57,9 @@ def course_word_keys() -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-def course_letter_keys() -> list[str]:
-    """Every letter the letter pages use, in the order learners meet them."""
-    keys: list[str] = []
-    for u_index in range(len(SECTION_1["units"])):
-        for step in _scripted_steps(u_index):
-            if step["type"] == "letter_match":
-                keys += step["tibetan"]
-            elif step["type"] == "listen_select":
-                keys += step["letters"]
-    return list(dict.fromkeys(keys))
-
-
 def missing_letter_audio() -> list[tuple[str, str]]:
-    """(Wylie, tibetan) of the course's letters without a recording."""
-    return [(k, LETTERS[k]) for k in course_letter_keys() if not letter_audio_path(k).exists()]
+    """(Wylie, tibetan) of the letters and syllables without a recording."""
+    return [(k, bo) for k, bo in LETTERS.items() if not letter_audio_path(k).exists()]
 
 
 def missing_media() -> tuple[list[Word], list[Word]]:

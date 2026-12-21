@@ -3,9 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Exercise, Lesson, Letter, Section, Unit, User, Word
 from app.seed.content import (
-    CONSONANTS, LESSON_SCRIPTS, NODE_SESSIONS, SECTION_1, SECTION_2, UNIT_NODES, VOWELS,
+    LESSON_SCRIPTS, NODE_SESSIONS, SECTION_1, SECTION_2, UNIT_NODES,
 )
-from app.seed.vocab import LETTERS, VOCAB, letter_audio
+from app.seed.vocab import CONSONANTS, LETTERS, VOCAB, VOWELS, letter_audio
 from app.services.league import create_bots
 
 TSHEG = "་"

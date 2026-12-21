@@ -11,6 +11,7 @@ from app.models import Letter, LetterProgress, User, XpEvent
 from app.schemas import (
     ExerciseOut, LetterOut, LetterPracticeCompleteIn, RewardOut, SessionOut,
 )
+from app.seed.vocab import letter_audio
 from app.services.stats import record_activity, refresh_daily, stats_out
 
 router = APIRouter(prefix="/letters", tags=["letters"])
@@ -28,6 +29,7 @@ async def _letters_with_strength(session: AsyncSession, user_id: int) -> list[Le
         LetterOut(
             id=l.id, char=l.char, wylie=l.wylie, category=l.category,
             order=l.order, strength=progress.get(l.id, 0.0),
+            audio=letter_audio(l.wylie),
         )
         for l in letters
     ]

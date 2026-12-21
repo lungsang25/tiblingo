@@ -110,29 +110,45 @@ for _w in _WORDS:
     VOCAB[_w.key] = _w
 
 
-# Letters and letter+vowel syllables taught on the letter pages (letter_match,
-# listen_select): Wylie -> Tibetan, without the final tsheg.
+# The alphabet, in order: (Tibetan, Wylie). Shown on the Letters tab.
+CONSONANTS = [
+    ("ཀ", "ka"), ("ཁ", "kha"), ("ག", "ga"), ("ང", "nga"),
+    ("ཅ", "ca"), ("ཆ", "cha"), ("ཇ", "ja"), ("ཉ", "nya"),
+    ("ཏ", "ta"), ("ཐ", "tha"), ("ད", "da"), ("ན", "na"),
+    ("པ", "pa"), ("ཕ", "pha"), ("བ", "ba"), ("མ", "ma"),
+    ("ཙ", "tsa"), ("ཚ", "tsha"), ("ཛ", "dza"), ("ཝ", "wa"),
+    ("ཞ", "zha"), ("ཟ", "za"), ("འ", "'a"), ("ཡ", "ya"),
+    ("ར", "ra"), ("ལ", "la"), ("ཤ", "sha"), ("ས", "sa"),
+    ("ཧ", "ha"), ("ཨ", "a"),
+]
+
+VOWELS = [("ཨི", "i"), ("ཨུ", "u"), ("ཨེ", "e"), ("ཨོ", "o")]
+
+# Every letter and syllable the letter pages (letter_match, listen_select) can
+# use: Wylie -> Tibetan, without the final tsheg. The alphabet plus syllables.
 LETTERS: dict[str, str] = {
-    "ga": "ག",
-    "nga": "ང",
-    "da": "ད",
+    **{wylie: bo for bo, wylie in CONSONANTS + VOWELS},
     "ku": "ཀུ",
-    "ba": "བ",
-    "ma": "མ",
-    "ra": "ར",
     "re": "རེ",
-    "tha": "ཐ",
     "mo": "མོ",
 }
+# File names that differ from the Wylie: འ is kept clear of ཨ (a.mp3).
+_LETTER_FILES = {"'a": "a_chung"}
+_ALPHABET = {wylie for _, wylie in CONSONANTS + VOWELS}
+
+
+def words_written(tibetan: str) -> list[Word]:
+    """Words spelled exactly like a letter: ང is also "I", ཇ "tea", ཤ "meat"."""
+    return [w for w in VOCAB.values() if w.tibetan == tibetan]
 
 
 def letter_audio(letter: str) -> str:
     """A letter's recording, relative to assets/audio/ and without .mp3.
 
-    A letter that is also a word (ང "I", མོ "she") uses the word's recording.
+    The whole alphabet lives in letters/. A syllable that is also a word
+    (མོ "she") uses the word's recording.
     """
-    tibetan = LETTERS[letter]
-    for word in VOCAB.values():
-        if word.tibetan == tibetan:
+    if letter not in _ALPHABET:
+        for word in words_written(LETTERS[letter]):
             return f"words/{word.key}"
-    return f"letters/{letter}"
+    return f"letters/{_LETTER_FILES.get(letter, letter)}"

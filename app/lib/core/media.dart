@@ -15,8 +15,8 @@ abstract final class Media {
   /// e.g. `dpe_deb_de` → audio/sentences/dpe_deb_de.mp3.
   static String sentenceAudio(String key) => 'audio/sentences/$key.mp3';
 
-  /// Recording named by its folder and key, as letters are (some share a
-  /// word's recording), e.g. `letters/ku` → audio/letters/ku.mp3.
+  /// Recording named by its folder and key, as letters are (a syllable
+  /// may use a word's recording), e.g. `letters/ku` → audio/letters/ku.mp3.
   static String audio(String path) => 'audio/$path.mp3';
 
   /// Interface sound effect, e.g. `correct` → audio/sfx/correct.mp3

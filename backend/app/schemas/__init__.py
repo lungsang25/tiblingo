@@ -154,6 +154,7 @@ class LetterOut(BaseModel):
     category: str
     order: int
     strength: float
+    audio: str  # relative to the app's assets/audio/, e.g. letters/ka
 
 
 class LetterResult(BaseModel):

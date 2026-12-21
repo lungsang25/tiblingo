@@ -322,6 +322,7 @@ class Letter {
     required this.wylie,
     required this.category,
     required this.strength,
+    required this.audio,
   });
 
   final int id;
@@ -329,6 +330,7 @@ class Letter {
   final String wylie;
   final String category; // consonant | vowel
   final double strength;
+  final String audio; // recording, for Media.audio, e.g. letters/ka
 
   factory Letter.fromJson(Json j) => Letter(
     id: j['id'] as int,
@@ -336,6 +338,7 @@ class Letter {
     wylie: j['wylie'] as String,
     category: j['category'] as String,
     strength: (j['strength'] as num).toDouble(),
+    audio: j['audio'] as String,
   );
 }
 

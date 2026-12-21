@@ -67,9 +67,9 @@ def test_letter_pages():
         {"type": "letter_match", "tibetan": ["nga", "ku"], "wylie": ["ku", "nga"]},
         {"type": "listen_select", "letter": "re", "letters": ["ra", "re"]},
     ])
-    # A letter that is also a word shares the word's recording.
+    # The alphabet's recordings are in letters/, even for a letter that is also a word.
     assert match["tibetan"] == [
-        {"text": "ང་", "word": "nga", "audio": "words/nga"},
+        {"text": "ང་", "word": "nga", "audio": "letters/nga"},
         {"text": "ཀུ་", "word": "ku", "audio": "letters/ku"},
     ]
     assert [t["text"] for t in match["english"]] == ["ku", "nga"]
@@ -84,3 +84,29 @@ def test_recordings_named_by_letter_are_matched():
     index = build_index()
     assert index[normalize("ཀུ་")].parts[-2:] == ("letters", "ku.mp3")
     assert index[normalize("མོ་")].parts[-2:] == ("words", "mo.mp3")  # also a word
+
+
+def test_every_alphabet_letter_has_its_own_recording():
+    from app.seed.import_audio import build_letter_index, normalize
+    from app.seed.vocab import CONSONANTS, VOWELS
+
+    index = build_letter_index()
+    files = [index[normalize(bo)][0] for bo, _ in CONSONANTS + VOWELS]
+    assert len(set(files)) == 34
+    assert {f.parent.name for f in files} == {"letters"}
+
+
+def test_letter_recordings_are_also_used_for_the_word(tmp_path, monkeypatch):
+    from app.seed import import_audio
+
+    copied = []
+    monkeypatch.setattr(import_audio, "INBOX", tmp_path)
+    monkeypatch.setattr(import_audio, "convert", lambda src, dest: copied.append(dest.parts[-2:]))
+    folder = tmp_path / "letters"
+    folder.mkdir()
+    for name in ("ང་.wav", "ཀ.m4a", "དཔེ་དེབ་.wav"):
+        (folder / name).touch()
+
+    assert import_audio.import_folder(folder) == (2, ["དཔེ་དེབ་.wav"])
+    assert sorted(copied) == [("letters", "ka.mp3"), ("letters", "nga.mp3"), ("words", "nga.mp3")]
+    assert (tmp_path / "imported" / "letters" / "ང་.wav").exists()

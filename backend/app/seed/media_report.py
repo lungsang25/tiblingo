@@ -1,4 +1,4 @@
-"""List course words, sentences and letters still missing audio or pictures.
+"""List course words, sentences and all letters still missing audio or pictures.
 
     python -m app.seed.media_report               # print a summary
     python -m app.seed.media_report --csv out.csv # recording checklist for a speaker
@@ -9,7 +9,6 @@ import csv
 
 from app.seed.media import (
     ASSETS,
-    course_letter_keys,
     course_sentence_keys,
     course_word_keys,
     letter_audio_path,
@@ -19,6 +18,7 @@ from app.seed.media import (
     sentence_audio_path,
     word_audio_path,
 )
+from app.seed.vocab import LETTERS
 
 
 def main() -> None:
@@ -40,9 +40,9 @@ def main() -> None:
     for key, bo in no_sentence:
         print(f"  needs audio      audio/sentences/{key}.mp3  {bo}")
     no_letter = missing_letter_audio()
-    print(f"{len(course_letter_keys())} letters · {len(no_letter)} need audio")
+    print(f"{len(LETTERS)} letters and syllables · {len(no_letter)} need audio")
     for key, bo in no_letter:
-        print(f"  needs audio      audio/letters/{key}.mp3  {bo}")
+        print(f"  needs audio      {letter_audio_path(key).relative_to(ASSETS)}  {bo}")
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as f:
             out = csv.writer(f)

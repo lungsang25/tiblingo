@@ -79,13 +79,28 @@ cd app
 flutter run -d chrome --dart-define-from-file=dev.json
 ```
 
-## Start at any lesson
-Each lesson has 4 sessions and each practice circle has 2. Make any session of any lesson current for your dev account (the one in `app/dev.json`), skipping everything before it, then start the app:
+## Start at any lesson, practice, chest or trophy
+Each unit runs in this order:
+
+| Circle | `--lesson` | `--session` |
+|---|---|---|
+| Lesson 1 | `1` | 1 to 4 |
+| Lesson 2 | `2` | 1 to 4 |
+| Practice | `practice` | 1 or 2 |
+| Treasure chest | `chest` | leave out |
+| Lesson 3 | `3` | 1 to 4 |
+| Unit review (trophy icon) | `review` | leave out |
+
+Make any of them current for your dev account (the one in `app/dev.json`), skipping everything before it, then start the app:
 ```bash
 cd backend
-poetry run python -m app.goto --unit 1 --lesson 2 --session 3   # Unit 1, Lesson 2, Session 3
+poetry run python -m app.goto --unit 1 --lesson 2 --session 3          # Unit 1, Lesson 2, Session 3
+poetry run python -m app.goto --unit 1 --lesson practice --session 1   # Unit 1, Practice, Session 1
+poetry run python -m app.goto --unit 1 --lesson practice --session 2   # Unit 1, Practice, Session 2
+poetry run python -m app.goto --unit 1 --lesson chest                  # Unit 1, Treasure chest
+poetry run python -m app.goto --unit 1 --lesson review                 # Unit 1, Unit review (trophy)
 ```
-- `--lesson` is `1`, `2`, `3`, `practice`, `chest` or `review`. `--session` is 1 to 4 for a lesson, 1 or 2 for `practice` (default 1).
+- Without `--session` you start at session 1.
 - Everything before it is marked complete, everything after is locked, and hearts are refilled. It works backwards too.
 - Set `"DEV_OPEN_LESSON": true` in `app/dev.json` and the app opens that lesson straight after startup. With `false` it stops on Home.
 - After running it with the app already open, press `R` in the `flutter run` terminal to restart.
@@ -98,6 +113,24 @@ poetry run python -m app.seed.pages --write   # rewrite LESSON_PAGES.md
 poetry run python -m app.seed.pages           # or just print the list
 ```
 A test fails if the file is out of date.
+
+## Add recordings
+Name each file after what is said and drop it in the right folder (wav, mp3 and m4a all work):
+
+| What | Folder | Example |
+|---|---|---|
+| Alphabet letters | `audio_inbox/letters/` | `ཀ.wav` |
+| Words and sentences | `audio_inbox/` | `དཔེ་དེབ་.wav` |
+
+```bash
+cd backend
+poetry run python -m app.seed.import_audio --dry-run   # check the matches first
+poetry run python -m app.seed.import_audio             # trim, convert to mp3 and add to the app
+poetry run python -m app.seed.media_report             # list what still needs recording
+```
+- Letters are saved in `app/assets/audio/letters/`. A letter that is also a word (ང "I", ཇ "tea", ཤ "meat") is used for the word too, replacing the word's recording.
+- Originals move to `audio_inbox/imported/` (letters to `audio_inbox/imported/letters/`).
+- Stop and re-run `flutter run` afterwards so the app picks up the new files.
 
 ## Reset
 ```bash

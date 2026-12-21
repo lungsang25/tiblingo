@@ -4,6 +4,7 @@ Drop audio files named after what is said (e.g. "དཔེ་དེབ་.wav", 
 into audio_inbox/ at the repo root, then run from backend/:
 
     python -m app.seed.import_audio              # import everything in audio_inbox/
+                                                 # and audio_inbox/letters/
     python -m app.seed.import_audio some/folder  # or from another folder
     python -m app.seed.import_audio --dry-run    # show what would happen
 
@@ -15,7 +16,11 @@ ffmpeg and saved under its key:
     sentences  app/assets/audio/sentences/<key>.mp3
     letters    app/assets/audio/letters/<wylie>.mp3
 
-Originals are moved to audio_inbox/imported/ (re-run on that folder to
+Put alphabet recordings (e.g. "ཀ.wav") in audio_inbox/letters/. Files in a folder
+named "letters" are matched against the letters only. A letter that is also a
+word (ང "I", ཇ "tea", ཤ "meat") is saved for the word too, replacing its recording.
+
+Originals are moved to audio_inbox/imported/ (letters to imported/letters/; re-run on that folder to
 re-convert them, e.g. after changing TRIM). Files that match nothing are
 left in place; add the word to vocab.py (or the sentence to a lesson) first.
 """
@@ -29,10 +34,11 @@ from pathlib import Path
 from app.seed.media import (
     ASSETS, course_sentence_keys, letter_audio_path, sentence_audio_path, word_audio_path,
 )
-from app.seed.vocab import LETTERS, VOCAB
+from app.seed.vocab import LETTERS, VOCAB, words_written
 
 REPO = ASSETS.parents[1]
 INBOX = REPO / "audio_inbox"
+LETTERS_FOLDER = "letters"
 AUDIO_EXTS = {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".webm", ".mp4", ".amr"}
 
 
@@ -54,6 +60,16 @@ def build_index() -> dict[str, Path]:
     return index
 
 
+def build_letter_index() -> dict[str, list[Path]]:
+    """Normalised letter -> its mp3 path, and that of any word spelled the same."""
+    return {
+        normalize(bo): list(dict.fromkeys(
+            [letter_audio_path(key), *(word_audio_path(w.key) for w in words_written(bo))]
+        ))
+        for key, bo in LETTERS.items()
+    }
+
+
 # Cut silence before and after the speech so playback starts the moment the
 # learner taps (keeps 30 ms of lead-in and 120 ms of tail).
 TRIM = (
@@ -73,40 +89,60 @@ def convert(src: Path, dest: Path) -> None:
     )
 
 
+def import_folder(folder: Path, *, dry_run: bool = False) -> tuple[int, list[str]]:
+    """Import every recording in `folder`: (files matched, names that match nothing)."""
+    done_dir = INBOX / "imported"
+    if folder.name == LETTERS_FOLDER:
+        index = build_letter_index()
+        done_dir /= LETTERS_FOLDER
+    else:
+        index = {text: [dest] for text, dest in build_index().items()}
+    files = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in AUDIO_EXTS)
+    matched, unmatched = 0, []
+    for src in files:
+        dests = index.get(normalize(src.stem))
+        if dests is None:
+            unmatched.append(src.name)
+            continue
+        matched += 1
+        print(f"  {src.name}  ->  {', '.join(str(d.relative_to(ASSETS)) for d in dests)}")
+        if dry_run:
+            continue
+        for dest in dests:
+            convert(src, dest)
+        done_dir.mkdir(parents=True, exist_ok=True)
+        if src.parent.resolve() != done_dir.resolve():
+            shutil.move(str(src), done_dir / src.name)
+    return matched, unmatched
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder", nargs="?", type=Path, default=INBOX)
+    parser.add_argument("folder", nargs="?", type=Path, help="default: audio_inbox/ and audio_inbox/letters/")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg is required (sudo apt install ffmpeg).")
-    folder = args.folder.resolve()
-    if not folder.is_dir():
-        raise SystemExit(f"No such folder: {folder}")
+    if args.folder:
+        folders = [args.folder.resolve()]
+        if not folders[0].is_dir():
+            raise SystemExit(f"No such folder: {folders[0]}")
+    else:  # letters last, so they win for a word that is also a letter
+        folders = [f for f in (INBOX, INBOX / LETTERS_FOLDER) if f.is_dir()]
 
-    index = build_index()
-    done_dir = INBOX / "imported"
-    files = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in AUDIO_EXTS)
-    imported, unmatched = 0, []
-    for src in files:
-        dest = index.get(normalize(src.stem))
-        if dest is None:
-            unmatched.append(src.name)
-            continue
-        rel = dest.relative_to(ASSETS)
-        print(f"  {src.name}  ->  {rel}")
-        if args.dry_run:
-            continue
-        convert(src, dest)
-        done_dir.mkdir(parents=True, exist_ok=True)
-        if src.parent.resolve() != done_dir.resolve():
-            shutil.move(str(src), done_dir / src.name)
-        imported += 1
+    total, unmatched = 0, []
+    for folder in folders:
+        matched, names = import_folder(folder, dry_run=args.dry_run)
+        total += matched
+        reason = (
+            "not a letter in vocab.py" if folder.name == LETTERS_FOLDER
+            else "not in vocab.py or any lesson sentence"
+        )
+        unmatched += [f"  NO MATCH  {name}  ({reason}; left in place)" for name in names]
 
-    verb = "Would import" if args.dry_run else "Imported"
-    print(f"{verb} {imported if not args.dry_run else len(files) - len(unmatched)} file(s).")
-    for name in unmatched:
-        print(f"  NO MATCH  {name}  (not in vocab.py or any lesson sentence; left in place)")
+    print(f"{'Would import' if args.dry_run else 'Imported'} {total} file(s).")
+    for line in unmatched:
+        print(line)
 
 
 if __name__ == "__main__":

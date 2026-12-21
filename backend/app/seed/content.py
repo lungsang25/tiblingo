@@ -817,16 +817,3 @@ UNIT_NODES = [
 # How many sessions each kind of node has before it's done. A lesson's ring
 # fills a quarter per session ("Session 1 of 4"), a practice node's half.
 NODE_SESSIONS = {"lesson": 4, "practice": 2}
-
-CONSONANTS = [
-    ("ཀ", "ka"), ("ཁ", "kha"), ("ག", "ga"), ("ང", "nga"),
-    ("ཅ", "ca"), ("ཆ", "cha"), ("ཇ", "ja"), ("ཉ", "nya"),
-    ("ཏ", "ta"), ("ཐ", "tha"), ("ད", "da"), ("ན", "na"),
-    ("པ", "pa"), ("ཕ", "pha"), ("བ", "ba"), ("མ", "ma"),
-    ("ཙ", "tsa"), ("ཚ", "tsha"), ("ཛ", "dza"), ("ཝ", "wa"),
-    ("ཞ", "zha"), ("ཟ", "za"), ("འ", "'a"), ("ཡ", "ya"),
-    ("ར", "ra"), ("ལ", "la"), ("ཤ", "sha"), ("ས", "sa"),
-    ("ཧ", "ha"), ("ཨ", "a"),
-]
-
-VOWELS = [("ཨི", "i"), ("ཨུ", "u"), ("ཨེ", "e"), ("ཨོ", "o")]

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/audio_clips.dart';
+import '../../core/media.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -170,67 +172,114 @@ class _LetterTile extends StatelessWidget {
   void _showDetail(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true, // as tall as its content, also on short screens
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(letter.char, style: tibetanStyle(size: 88)),
-              Text(
-                letter.wylie,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.muted,
-                ),
+      builder: (_) => _LetterSheet(letter: letter),
+    );
+  }
+}
+
+/// A letter up close: its recording and the learner's mastery.
+class _LetterSheet extends StatefulWidget {
+  const _LetterSheet({required this.letter});
+
+  final Letter letter;
+
+  @override
+  State<_LetterSheet> createState() => _LetterSheetState();
+}
+
+class _LetterSheetState extends State<_LetterSheet> {
+  final _clips = AudioClips();
+  bool _missing = false; // tapped, but there is no recording yet
+
+  String get _path => Media.audio(widget.letter.audio);
+
+  @override
+  void initState() {
+    super.initState();
+    _clips.preload([_path]);
+  }
+
+  @override
+  void dispose() {
+    _clips.dispose();
+    super.dispose();
+  }
+
+  Future<void> _play() async {
+    final ok = await _clips.play(_path);
+    if (mounted) setState(() => _missing = !ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = widget.letter;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(letter.char, style: tibetanStyle(size: 88)),
+            Text(
+              letter.wylie,
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                color: AppColors.muted,
               ),
-              const SizedBox(height: 4),
-              Text(
-                letter.category == 'vowel' ? 'Vowel' : 'Consonant',
-                style: const TextStyle(
-                  color: AppColors.faint,
-                  fontWeight: FontWeight.w700,
-                ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              letter.category == 'vowel' ? 'Vowel' : 'Consonant',
+              style: const TextStyle(
+                color: AppColors.faint,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 16),
-              IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.blue,
-                  padding: const EdgeInsets.all(14),
-                ),
-                icon: const Icon(
-                  Icons.volume_up_rounded,
-                  color: Colors.white,
-                  size: 30,
-                ),
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Letter audio is coming soon.')),
-                ),
+            ),
+            const SizedBox(height: 16),
+            IconButton.filled(
+              key: const Key('play-letter'),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.blue,
+                padding: const EdgeInsets.all(14),
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Text(
-                    'Mastery',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DuoProgressBar(
-                      value: letter.strength,
-                      color: AppColors.gold,
-                      height: 12,
-                    ),
-                  ),
-                ],
+              icon: const Icon(
+                Icons.volume_up_rounded,
+                color: Colors.white,
+                size: 30,
+              ),
+              onPressed: _play,
+            ),
+            if (_missing) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Letter audio is coming soon.',
+                style: TextStyle(color: AppColors.muted),
               ),
             ],
-          ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Text(
+                  'Mastery',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DuoProgressBar(
+                    value: letter.strength,
+                    color: AppColors.gold,
+                    height: 12,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

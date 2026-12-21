@@ -174,6 +174,7 @@ async def test_letters_and_practice(auth_client):
     letters = (await auth_client.get("/letters")).json()
     assert len(letters) == 34
     assert sum(l["category"] == "consonant" for l in letters) == 30
+    assert [letters[0]["audio"], letters[22]["audio"]] == ["letters/ka", "letters/a_chung"]
 
     session = (await auth_client.post("/letters/practice/session")).json()
     assert len(session["exercises"]) == 8
