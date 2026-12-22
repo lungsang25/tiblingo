@@ -183,7 +183,9 @@ SECTION_2 = {
 #                 right column, in display order)
 #   listen_select "What do you hear?": a big speaker plays one letter: letter
 #                 (LETTERS key, the answer), letters (LETTERS keys shown as four
-#                 Wylie boxes, in display order; tapping one plays it)
+#                 Wylie boxes, in display order; tapping one plays it), word
+#                 (optional vocab key: play this word's recording instead of
+#                 the letter's, for the speaker and the answer's box)
 #   translate_to_bo  english ([(English word, word key of its one Tibetan
 #                 meaning, shown on tap)]),
 #                 answer (word keys in order), bank (word keys shown as Tibetan
@@ -730,15 +732,15 @@ LESSON_SCRIPTS = {
         # letters
         {
             "type": "letter_match",
-            "tibetan": ["ga", "nga", "da", "ku", "ba"],
-            "wylie": ["ku", "ga", "ba", "nga", "da"],
+            "tibetan": ["ka", "kha", "ga", "nga", "gi"],
+            "wylie": ["gi", "ka", "nga", "kha", "ga"],
             "cheer_after": "Brilliant!",
             "cheer_pose": "cheer",
         },
         {
             "type": "letter_match",
-            "tibetan": ["ma", "ra", "re", "tha", "mo"],
-            "wylie": ["re", "mo", "ma", "ra", "tha"],
+            "tibetan": ["ca", "cha", "ja", "nya", "chu"],
+            "wylie": ["cha", "chu", "nya", "ca", "ja"],
         },
         {
             "type": "listen_tap",
@@ -756,7 +758,8 @@ LESSON_SCRIPTS = {
         {
             "type": "listen_select",
             "letter": "re",
-            "letters": ["ra", "re", "mo", "ku"],
+            "word": "red",  # plays རེད་
+            "letters": ["ra", "re", "mo", "gi"],
             "cheer_after": "Nice! Ready for a challenge?",
             "cheer_pose": "lift",
         },

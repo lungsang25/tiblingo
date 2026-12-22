@@ -101,9 +101,14 @@ def _listen_select(step: dict) -> tuple[str, str, dict]:
     letter, letters = step["letter"], step["letters"]
     assert letter in letters, f"{letter} must be one of its own boxes"
     assert len(set(letters)) == len(letters), "each letter once"
+    # The speaker plays a word's recording when one is given (e.g. རེད་ for
+    # "re"); the answer's box then says the same.
+    sound = f"words/{VOCAB[step['word']].key}" if "word" in step else letter_audio(letter)
     return "listen_select", "What do you hear?", {
-        "audio": letter_audio(letter),
-        "options": [{"label": k, "audio": letter_audio(k)} for k in letters],
+        "audio": sound,
+        "options": [
+            {"label": k, "audio": sound if k == letter else letter_audio(k)} for k in letters
+        ],
         "answer": letter,
     }
 

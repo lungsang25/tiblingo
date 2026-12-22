@@ -78,6 +78,14 @@ def test_letter_pages():
     assert pick["options"][0] == {"label": "ra", "audio": "letters/ra"}
 
 
+def test_listen_select_can_play_a_word():
+    [(_, _, pick)] = build_scripted([
+        {"type": "listen_select", "letter": "re", "word": "red", "letters": ["ra", "re", "gi"]},
+    ])
+    assert (pick["audio"], pick["answer"]) == ("words/red", "re")
+    assert [o["audio"] for o in pick["options"]] == ["letters/ra", "words/red", "letters/gi"]
+
+
 def test_recordings_named_by_letter_are_matched():
     from app.seed.import_audio import build_index, normalize
 

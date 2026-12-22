@@ -113,11 +113,11 @@ removing or moving a page renumbers the pages after it.
 | 62 | Tap what you hear: བུ་འདི་ (this boy) |
 | 63 | Translate: བུ་མོ་དེ་ -> That girl |
 | 64 | Translate: An apple -> ཀུ་ཤུ་གཅིག་ |
-| 65 | Tap the matching pairs (letters): ག་=ga, ང་=nga, ད་=da, ཀུ་=ku, བ་=ba  [then cheer: Brilliant!] |
-| 66 | Tap the matching pairs (letters): མ་=ma, ར་=ra, རེ་=re, ཐ་=tha, མོ་=mo |
+| 65 | Tap the matching pairs (letters): ཀ་=ka, ཁ་=kha, ག་=ga, ང་=nga, གི་=gi  [then cheer: Brilliant!] |
+| 66 | Tap the matching pairs (letters): ཅ་=ca, ཆ་=cha, ཇ་=ja, ཉ་=nya, ཆུ་=chu |
 | 67 | Tap what you hear: སྒྲོལ་མ་བུ་མོ་ཞིག་རེད་ (Dolma is a girl) |
 | 68 | What does this mean? This book -> དཔེ་དེབ་འདི་ |
-| 69 | What do you hear? རེ་ -> re  [then cheer: Nice! Ready for a challenge?] |
+| 69 | What do you hear? རེད་ -> re  [then cheer: Nice! Ready for a challenge?] |
 | 70 | What does this mean? I am a boy -> ང་བུ་ཞིག་ཡིན་  [HARD 1/3] |
 | 71 | What does this mean? That boy is Tenzin -> བུ་དེ་བསྟན་འཛིན་རེད་  [HARD 2/3] |
 | 72 | What does this mean? This is Tashi and that is Yangzom -> འདི་བཀྲ་ཤིས་དང་དེ་གཡང་འཛོམ་རེད་  [HARD 3/3] |

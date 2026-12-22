@@ -76,7 +76,8 @@ def describe(step: dict, hard_pos: tuple[int, int] | None = None) -> str:
         )
     elif t == "listen_select":
         letter = step["letter"]
-        line = f"What do you hear? {LETTERS[letter]}{TSHEG} -> {letter}"
+        heard = _bo([step["word"]]) if "word" in step else LETTERS[letter] + TSHEG
+        line = f"What do you hear? {heard} -> {letter}"
     else:
         line = t
     tags = [

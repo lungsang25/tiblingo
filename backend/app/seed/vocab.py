@@ -131,6 +131,8 @@ LETTERS: dict[str, str] = {
     "ku": "ཀུ",
     "re": "རེ",
     "mo": "མོ",
+    "gi": "གི",
+    "chu": "ཆུ",
 }
 # File names that differ from the Wylie: འ is kept clear of ཨ (a.mp3).
 _LETTER_FILES = {"'a": "a_chung"}
